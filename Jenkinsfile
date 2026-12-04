@@ -46,7 +46,7 @@ pipeline {
                 sh '''
                     .venv/bin/python -m pytest -q \
                         --junitxml=reports/junit.xml \
-                        --cov=data_pipeline --cov=backend --cov=frontend \
+                        --cov \
                         --cov-report=xml:coverage.xml --cov-report=term
                 '''
             }

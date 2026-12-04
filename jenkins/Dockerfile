@@ -13,13 +13,15 @@ RUN apt-get update \
 
 # kubectl de la même version que k3s, vérifié par son empreinte officielle
 ARG KUBECTL_VERSION=v1.37.2
-RUN curl -fsSLo /usr/local/bin/kubectl "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl" \
-    && echo "$(curl -fsSL "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl.sha256")  /usr/local/bin/kubectl" | sha256sum -c - \
+# --proto =https : curl refuse toute redirection vers une adresse non chiffrée
+RUN curl --proto "=https" --tlsv1.2 -fsSLo /usr/local/bin/kubectl "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl" \
+    && echo "$(curl --proto "=https" --tlsv1.2 -fsSL "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl.sha256")  /usr/local/bin/kubectl" | sha256sum -c - \
     && chmod 755 /usr/local/bin/kubectl
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.8 /uv /usr/local/bin/uv
 
 # Retour à l'utilisateur jenkins (UID 1000 = emilien sur le serveur : accès au Podman rootless)
 USER jenkins
-COPY --chown=jenkins:jenkins plugins.txt /usr/share/jenkins/ref/plugins.txt
+# Fichier copié en propriété de root : lisible mais non modifiable par l'utilisateur jenkins
+COPY plugins.txt /usr/share/jenkins/ref/plugins.txt
 RUN jenkins-plugin-cli --plugin-file /usr/share/jenkins/ref/plugins.txt

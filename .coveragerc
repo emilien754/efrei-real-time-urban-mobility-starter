@@ -1,0 +1,13 @@
+# Configuration de la couverture (pytest-cov) : lancer avec « pytest --cov ».
+[run]
+# Code mesuré : tout le dépôt, sauf les tests, le code fourni par le formateur
+# (starter/) et l'environnement Python. Mesure par dossier (et non par paquet)
+# pour inclure frontend/app.py, exécuté comme script par l'outil de test de Streamlit.
+source = .
+omit =
+    tests/*
+    starter/*
+    .venv/*
+# Chemins relatifs à la racine du dépôt dans coverage.xml (ex. backend/__init__.py) :
+# SonarQube retrouve chaque fichier sans ambiguïté, quel que soit le dossier du build.
+relative_files = True
