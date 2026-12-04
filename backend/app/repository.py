@@ -37,6 +37,7 @@ SELECT count(*) AS total,
        count(*) FILTER (WHERE is_available) AS available,
        round(avg(battery_pct), 1) AS avg_battery_pct,
        count(*) FILTER (WHERE battery_level = 'critique') AS critical,
+       count(*) FILTER (WHERE battery_level = 'faible') AS low,
        count(*) FILTER (WHERE is_disabled) AS disabled,
        count(*) FILTER (WHERE is_reserved) AS reserved,
        round(avg(range_km), 2) AS avg_range_km
@@ -77,6 +78,11 @@ SELECT CASE WHEN is_disabled THEN 'désactivé'
             ELSE 'disponible' END AS label,
        count(*) AS count
 FROM vehicles_current {where} GROUP BY label
+"""
+
+TYPES_SQL = """
+SELECT vehicle_type AS label, count(*) AS count
+FROM vehicles_current {where} GROUP BY vehicle_type ORDER BY count DESC, label
 """
 
 HISTORY_SQL = """
@@ -204,6 +210,7 @@ class Repository:
             "statuses": counts_by_label(
                 self._all(STATUSES_SQL.format(where=where), params), STATUSES
             ),
+            "vehicle_types": self._all(TYPES_SQL.format(where=where), params),
         }
 
     def history(self, since: datetime, until: datetime) -> list[dict[str, Any]]:

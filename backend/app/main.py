@@ -150,7 +150,7 @@ def vehicle_history(repo: Repo, vehicle_id: VehicleId, window: Period) -> dict:
 
 @router.get("/stats/distributions", response_model=schemas.Distributions, tags=["dashboard"])
 def distributions(repo: Repo, filters: Filters) -> dict:
-    """Répartitions : niveaux de batterie, tranches d'autonomie de 10 km, statuts."""
+    """Répartitions : niveaux de batterie, tranches d'autonomie de 10 km, statuts, types."""
     return repo.distributions(filters)
 
 

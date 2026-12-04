@@ -39,7 +39,7 @@ class FakeRepository:
 
     def kpis(self, filters):
         self._postgres("kpis", filters)
-        return {"total": 1, "available": 1, "avg_battery_pct": 15.0, "critical": 1, "disabled": 0,
+        return {"total": 1, "available": 1, "avg_battery_pct": 15.0, "critical": 1, "low": 0, "disabled": 0,
                 "reserved": 0, "avg_range_km": 8.5, "last_ingestion": NOW, "weather": None}
 
     def vehicles(self, filters, limit, offset):
@@ -54,7 +54,8 @@ class FakeRepository:
         self._postgres("distributions", filters)
         return {"battery_levels": [{"label": "critique", "count": 1}],
                 "range_km": [{"min_km": 0, "max_km": 10, "count": 1}],
-                "statuses": [{"label": "disponible", "count": 1}]}
+                "statuses": [{"label": "disponible", "count": 1}],
+                "vehicle_types": [{"label": "bicycle", "count": 1}]}
 
     def history(self, since, until):
         self._postgres("history", since, until)

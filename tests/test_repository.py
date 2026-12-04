@@ -148,6 +148,7 @@ def test_distributions_fill_missing_labels():
         [{"label": "critique", "count": 3}, {"label": "correct", "count": 7}],
         [{"min_km": 0, "count": 2}, {"min_km": 10, "count": 5}, {"min_km": None, "count": 1}],
         [{"label": "disponible", "count": 10}],
+        [{"label": "dott_bicycle", "count": 6}, {"label": "dott_scooter", "count": 4}],
     ])
 
     result = make_repo(conn).distributions(VehicleFilters())
@@ -163,6 +164,7 @@ def test_distributions_fill_missing_labels():
         {"label": "disponible", "count": 10}, {"label": "désactivé", "count": 0},
         {"label": "réservé", "count": 0},
     ]
+    assert result["vehicle_types"][0] == {"label": "dott_bicycle", "count": 6}
 
 
 def test_history_period_params():

@@ -29,6 +29,7 @@ class Kpis(BaseModel):
     available: int = Field(description="Ni désactivés ni réservés (estimation, pas une garantie)")
     avg_battery_pct: float | None
     critical: int = Field(description="Batterie inférieure à 20 %")
+    low: int = Field(description="Batterie de 20 % à moins de 40 %")
     disabled: int
     reserved: int
     avg_range_km: float | None
@@ -74,6 +75,7 @@ class Distributions(BaseModel):
     battery_levels: list[LabelCount]
     range_km: list[RangeBucket]
     statuses: list[LabelCount]
+    vehicle_types: list[LabelCount]
 
 
 class HistoryPoint(BaseModel):
