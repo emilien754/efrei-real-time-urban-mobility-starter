@@ -88,7 +88,9 @@ class FakeConnection:
 # --- Fausse session Cassandra -------------------------------------------------
 
 class FakePrepared:
-    consistency_level = None
+    def __init__(self, cql):
+        self.cql = cql
+        self.consistency_level = None
 
 
 class FakeCluster:
@@ -112,8 +114,7 @@ class FakeSession:
         self.cluster = cluster
         self.fail_on = fail_on
         self.executed = []
-        self.prepared_cql = None
-        self.prepared = FakePrepared()
+        self.prepared = []
 
     def execute(self, statement):
         if self.fail_on and self.fail_on in statement:
@@ -121,18 +122,19 @@ class FakeSession:
         self.executed.append(statement)
 
     def prepare(self, cql):
-        self.prepared_cql = cql
-        return self.prepared
+        self.prepared.append(FakePrepared(cql))
+        return self.prepared[-1]
 
 
 def fake_concurrent(failures=0):
     calls = {}
 
-    def execute_concurrent_with_args(session, statement, params, concurrency, raise_on_first_error):
-        calls.update(statement=statement, params=list(params), concurrency=concurrency)
-        return [(i >= failures, "ok" if i >= failures else "Unavailable") for i in range(len(params))]
+    def execute_concurrent(session, work, concurrency, raise_on_first_error):
+        work = list(work)
+        calls.update(work=work, concurrency=concurrency)
+        return [(i >= failures, "ok" if i >= failures else "Unavailable") for i in range(len(work))]
 
-    return execute_concurrent_with_args, calls
+    return execute_concurrent, calls
 
 
 # --- Réglages -----------------------------------------------------------------
@@ -155,6 +157,7 @@ def test_cassandra_config_from_env(monkeypatch):
     monkeypatch.setenv("CASSANDRA_HOSTS", "cassandra-0.cassandra, cassandra-1.cassandra")
     monkeypatch.setenv("CASSANDRA_CONSISTENCY", "all")
     monkeypatch.setenv("CASSANDRA_TTL_DAYS", "2")
+    monkeypatch.setenv("CASSANDRA_LOCAL_DC", "dc-test")
 
     config = ld.CassandraConfig.from_env()
 
@@ -162,6 +165,7 @@ def test_cassandra_config_from_env(monkeypatch):
     assert config.consistency == "ALL"
     assert config.replication_factor == 3
     assert config.ttl_seconds == 2 * 86400
+    assert config.local_dc == "dc-test"
 
 
 def test_cassandra_config_rejects_unknown_consistency():
@@ -262,37 +266,47 @@ def test_connect_postgres_failure(monkeypatch):
 def test_cassandra_statements_replace_settings():
     statements = ld.cassandra_statements(ld.CassandraConfig(keyspace="ks_test", ttl_days=7))
 
-    assert len(statements) == 2
-    keyspace, table = statements
+    assert len(statements) == 3
+    keyspace, table, history = statements
     assert keyspace.startswith("CREATE KEYSPACE IF NOT EXISTS ks_test")
     assert "'replication_factor': 3" in keyspace
     assert "ks_test.vehicle_snapshots" in table
     assert "default_time_to_live = 604800" in table
     assert "PRIMARY KEY ((snapshot_hour), snapshot_at, vehicle_id)" in table
-    assert "--" not in keyspace + table  # commentaires retirés
+    assert "ks_test.vehicle_history" in history
+    assert "PRIMARY KEY ((vehicle_id), snapshot_at)" in history
+    assert "--" not in keyspace + table + history  # commentaires retirés
 
 
 def test_load_cassandra_writes_rows_with_consistency(monkeypatch):
     concurrent, calls = fake_concurrent()
-    monkeypatch.setattr(ld, "execute_concurrent_with_args", concurrent)
+    monkeypatch.setattr(ld, "execute_concurrent", concurrent)
     session = FakeSession()
 
     written = ld.load_cassandra(session, ld.CassandraConfig(consistency="ONE"), vehicles_table())
 
-    assert written == 2
-    assert len(session.executed) == 2  # keyspace + table
-    assert session.prepared.consistency_level == ConsistencyLevel.ONE
-    assert session.prepared_cql.count("?") == len(COLUMNS) + 1
-    first = calls["params"][0]
+    assert written == 2  # 2 véhicules...
+    assert len(calls["work"]) == 4  # ... écrits chacun dans les 2 tables
+    assert len(session.executed) == 3  # keyspace + 2 tables
+    snapshot_insert, history_insert = session.prepared
+    assert all(p.consistency_level == ConsistencyLevel.ONE for p in session.prepared)
+    assert "vehicle_snapshots" in snapshot_insert.cql
+    assert snapshot_insert.cql.count("?") == len(COLUMNS) + 1
+    assert history_insert.cql.count("?") == len(ld.HISTORY_COLUMNS)
+    statement, first = calls["work"][0]
+    assert statement is snapshot_insert
     assert first[0] == datetime(2026, 12, 4, 10, 0, tzinfo=timezone.utc)  # snapshot_hour
     assert first[1] == "a"
+    statement, history = calls["work"][2]
+    assert statement is history_insert
+    assert history[:2] == ("a", SNAPSHOT)  # vehicle_id, snapshot_at
 
 
 def test_load_cassandra_reports_failed_rows(monkeypatch):
     concurrent, _ = fake_concurrent(failures=1)
-    monkeypatch.setattr(ld, "execute_concurrent_with_args", concurrent)
+    monkeypatch.setattr(ld, "execute_concurrent", concurrent)
 
-    with pytest.raises(ld.StorageError, match="1/2 lignes en échec .cohérence ALL."):
+    with pytest.raises(ld.StorageError, match="1/4 écritures en échec .cohérence ALL."):
         ld.load_cassandra(FakeSession(), ld.CassandraConfig(consistency="ALL"), vehicles_table())
 
 
@@ -311,6 +325,9 @@ def test_connect_cassandra_with_auth(monkeypatch):
     assert session.cluster is cluster
     assert cluster.args == (["c0", "c1"],)
     assert cluster.kwargs["auth_provider"].username == "u"
+    # réglages qui suppriment les avertissements du pilote
+    assert cluster.kwargs["protocol_version"] == ld.CQL_PROTOCOL_VERSION
+    assert cluster.kwargs["load_balancing_policy"]._child_policy.local_dc == "datacenter1"
 
 
 def test_connect_cassandra_without_auth_failure(monkeypatch):
@@ -338,7 +355,7 @@ def test_storage_save_postgres_then_cassandra(monkeypatch):
     concurrent, _ = fake_concurrent()
     monkeypatch.setattr(ld, "connect_postgres", lambda config: conn)
     monkeypatch.setattr(ld, "connect_cassandra", lambda config: FakeSession(cluster))
-    monkeypatch.setattr(ld, "execute_concurrent_with_args", concurrent)
+    monkeypatch.setattr(ld, "execute_concurrent", concurrent)
 
     written = ld.Storage(ld.PostgresConfig(), ld.CassandraConfig()).save(vehicles_table(), summary())
 

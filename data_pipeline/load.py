@@ -2,8 +2,10 @@
 
 - PostgreSQL : état courant (``vehicles_current``, remplacé à chaque collecte)
   et chiffres par collecte (``collections``), en une seule transaction.
-- Cassandra : historique (``vehicle_snapshots``), avec un niveau de cohérence
-  réglable (ONE, QUORUM, ALL) et une durée de vie (TTL) des lignes.
+- Cassandra : historique, rangé de deux façons (une table par requête) :
+  ``vehicle_snapshots`` (par heure de collecte) et ``vehicle_history`` (par
+  véhicule), avec un niveau de cohérence réglable (ONE, QUORUM, ALL) et une
+  durée de vie (TTL) des lignes.
 
 Les deux schémas sont appliqués au début de chaque chargement (instructions
 idempotentes), ce qui évite une étape d'initialisation séparée.
@@ -22,7 +24,8 @@ import psycopg
 from cassandra import ConsistencyLevel
 from cassandra.auth import PlainTextAuthProvider
 from cassandra.cluster import Cluster
-from cassandra.concurrent import execute_concurrent_with_args
+from cassandra.concurrent import execute_concurrent
+from cassandra.policies import DCAwareRoundRobinPolicy, TokenAwarePolicy
 
 from data_pipeline.config import env_int, env_list, env_str
 from data_pipeline.transform import COLUMNS
@@ -33,6 +36,16 @@ if TYPE_CHECKING:  # pragma: no cover
 SCHEMA_DIR = Path(__file__).resolve().parents[1] / "database"
 POSTGRES_SCHEMA = SCHEMA_DIR / "postgres" / "schema.sql"
 CASSANDRA_SCHEMA = SCHEMA_DIR / "cassandra" / "schema.cql"
+
+# Version du protocole CQL de Cassandra 4 et 5 : la fixer évite la négociation
+# (et ses avertissements) à chaque connexion.
+CQL_PROTOCOL_VERSION = 5
+
+# Colonnes de vehicle_history, dans l'ordre de l'insertion.
+HISTORY_COLUMNS = [
+    "vehicle_id", "snapshot_at", "lat", "lon", "battery_pct",
+    "battery_level", "range_km", "is_available",
+]
 
 CONSISTENCY_LEVELS = {
     "ONE": ConsistencyLevel.ONE,
@@ -76,6 +89,7 @@ class CassandraConfig:
     consistency: str = "QUORUM"
     replication_factor: int = 3
     ttl_days: int = 7
+    local_dc: str = "datacenter1"
 
     def __post_init__(self) -> None:
         self.consistency = self.consistency.upper()
@@ -102,6 +116,7 @@ class CassandraConfig:
             consistency=env_str("CASSANDRA_CONSISTENCY", "QUORUM"),
             replication_factor=env_int("CASSANDRA_REPLICATION_FACTOR", 3),
             ttl_days=env_int("CASSANDRA_TTL_DAYS", 7),
+            local_dc=env_str("CASSANDRA_LOCAL_DC", "datacenter1"),
         )
 
 
@@ -227,7 +242,16 @@ def connect_cassandra(config: CassandraConfig) -> Any:
         if config.username
         else None
     )
-    cluster = Cluster(config.hosts, port=config.port, auth_provider=auth, connect_timeout=10)
+    cluster = Cluster(
+        config.hosts,
+        port=config.port,
+        auth_provider=auth,
+        connect_timeout=10,
+        protocol_version=CQL_PROTOCOL_VERSION,
+        # Requêtes envoyées directement à un nœud qui possède la donnée,
+        # dans le datacenter local.
+        load_balancing_policy=TokenAwarePolicy(DCAwareRoundRobinPolicy(local_dc=config.local_dc)),
+    )
     try:
         return cluster.connect()
     except Exception as exc:  # le pilote lève plusieurs types d'erreurs de connexion
@@ -235,12 +259,21 @@ def connect_cassandra(config: CassandraConfig) -> Any:
         raise StorageError(f"Connexion Cassandra impossible : {exc}") from exc
 
 
-def insert_snapshot_cql(keyspace: str) -> str:
+def insert_cql(keyspace: str, table: str, columns: list[str]) -> str:
     return (
-        f"INSERT INTO {keyspace}.vehicle_snapshots "
-        f"(snapshot_hour, {', '.join(COLUMNS)}) "
-        f"VALUES ({', '.join(['?'] * (len(COLUMNS) + 1))})"
+        f"INSERT INTO {keyspace}.{table} ({', '.join(columns)}) "
+        f"VALUES ({', '.join(['?'] * len(columns))})"
     )
+
+
+def cassandra_params(vehicles: pd.DataFrame) -> tuple[list[tuple], list[tuple]]:
+    """Paramètres des deux tables d'historique, une ligne par véhicule."""
+    snapshots, history = [], []
+    for row in vehicle_rows(vehicles):
+        values = dict(zip(COLUMNS, row))
+        snapshots.append((snapshot_hour(values["snapshot_at"]), *row))
+        history.append(tuple(values[column] for column in HISTORY_COLUMNS))
+    return snapshots, history
 
 
 def load_cassandra(
@@ -249,19 +282,28 @@ def load_cassandra(
     vehicles: pd.DataFrame,
     concurrency: int = 50,
 ) -> int:
-    """Historise les véhicules dans Cassandra ; renvoie le nombre de lignes écrites."""
+    """Historise les véhicules dans les deux tables Cassandra.
+
+    Renvoie le nombre de véhicules historisés (chacun est écrit dans les deux tables).
+    """
     try:
         for statement in cassandra_statements(config):
             session.execute(statement)
-        insert = session.prepare(insert_snapshot_cql(config.keyspace))
-        insert.consistency_level = CONSISTENCY_LEVELS[config.consistency]
+        level = CONSISTENCY_LEVELS[config.consistency]
+        insert_snapshot = session.prepare(
+            insert_cql(config.keyspace, "vehicle_snapshots", ["snapshot_hour", *COLUMNS])
+        )
+        insert_history = session.prepare(
+            insert_cql(config.keyspace, "vehicle_history", HISTORY_COLUMNS)
+        )
+        insert_snapshot.consistency_level = level
+        insert_history.consistency_level = level
 
-        rows = vehicle_rows(vehicles)
-        params = [
-            (snapshot_hour(row[COLUMNS.index("snapshot_at")]), *row) for row in rows
-        ]
-        results = execute_concurrent_with_args(
-            session, insert, params, concurrency=concurrency, raise_on_first_error=False
+        snapshots, history = cassandra_params(vehicles)
+        work = [(insert_snapshot, params) for params in snapshots]
+        work += [(insert_history, params) for params in history]
+        results = execute_concurrent(
+            session, work, concurrency=concurrency, raise_on_first_error=False
         )
     except Exception as exc:  # le pilote lève plusieurs types d'erreurs
         raise StorageError(f"Écriture Cassandra échouée : {exc}") from exc
@@ -269,10 +311,10 @@ def load_cassandra(
     failures = [result for success, result in results if not success]
     if failures:
         raise StorageError(
-            f"Écriture Cassandra : {len(failures)}/{len(params)} lignes en échec "
+            f"Écriture Cassandra : {len(failures)}/{len(work)} écritures en échec "
             f"(cohérence {config.consistency}) : {failures[0]}"
         )
-    return len(params)
+    return len(snapshots)
 
 
 # --- Les deux bases -----------------------------------------------------------

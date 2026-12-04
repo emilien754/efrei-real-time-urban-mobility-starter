@@ -38,3 +38,25 @@ CREATE TABLE IF NOT EXISTS {keyspace}.vehicle_snapshots (
     AND compaction = {{'class': 'TimeWindowCompactionStrategy',
                        'compaction_window_unit': 'DAYS',
                        'compaction_window_size': 1}};
+
+-- Historique par véhicule (fiche d'un véhicule dans le dashboard).
+-- En Cassandra, on crée une table par type de requête : chercher un véhicule
+-- dans vehicle_snapshots obligerait à lire une partition entière (~30 000
+-- lignes) par heure demandée. Ici, la clé de partition est le véhicule :
+-- ~1 000 lignes par véhicule sur 7 jours (une par collecte), lues d'un coup.
+-- Même TTL et même compaction que vehicle_snapshots.
+CREATE TABLE IF NOT EXISTS {keyspace}.vehicle_history (
+    vehicle_id    text,
+    snapshot_at   timestamp,
+    lat           double,
+    lon           double,
+    battery_pct   float,
+    battery_level text,
+    range_km      float,
+    is_available  boolean,
+    PRIMARY KEY ((vehicle_id), snapshot_at)
+) WITH CLUSTERING ORDER BY (snapshot_at DESC)
+    AND default_time_to_live = {ttl_seconds}
+    AND compaction = {{'class': 'TimeWindowCompactionStrategy',
+                       'compaction_window_unit': 'DAYS',
+                       'compaction_window_size': 1}};
