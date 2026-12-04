@@ -1,0 +1,17 @@
+# Fichiers jamais envoyés à la construction des images (secrets, environnements, caches)
+.git
+.venv
+venv
+.env
+.env.*
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.coverage
+htmlcov
+tests
+docs
+k8s
+monitoring
+data
+*.log

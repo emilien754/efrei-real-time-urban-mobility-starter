@@ -1,12 +1,7 @@
-requests>=2.32,<3.0
+# Environnement de développement et de CI : les deux images + les tests.
+-r backend/requirements.txt
+-r frontend/requirements-python.txt
 python-dotenv>=1.0,<2.0
-pandas>=2.2,<3.0
 pytest>=8.0,<9.0
 pytest-cov>=6.0,<8.0
-psycopg[binary]>=3.2,<4.0
-cassandra-driver>=3.29,<4.0
-fastapi>=0.115,<1.0
-uvicorn>=0.30,<1.0
 httpx2>=2.0,<3.0
-streamlit>=1.40,<2.0
-plotly>=5.24,<7.0
