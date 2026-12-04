@@ -12,8 +12,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY frontend/requirements-python.txt /tmp/requirements.txt
-RUN pip install -r /tmp/requirements.txt && rm /tmp/requirements.txt
+# Versions exactes verrouillées avec leurs empreintes (fichier .lock généré par
+# « uv pip compile --generate-hashes ») : la même image à chaque construction,
+# et un paquet modifié sur PyPI est refusé. --only-binary : uniquement des paquets
+# précompilés (wheels), aucun script d'installation n'est exécuté.
+COPY frontend/requirements.lock /tmp/requirements.lock
+RUN pip install --only-binary :all: --require-hashes -r /tmp/requirements.lock \
+    && rm /tmp/requirements.lock
 
 # Le dashboard n'utilise que la lecture des variables d'environnement du pipeline
 COPY data_pipeline/__init__.py data_pipeline/config.py data_pipeline/

@@ -23,3 +23,10 @@ Thumbs.db
 *.log
 output/
 snapshots/
+
+# Accès k3s de Jenkins (jeton), généré par jenkins/make-kubeconfig.sh
+jenkins/kubeconfig
+
+# Rapports de tests (CI)
+reports/
+coverage.xml

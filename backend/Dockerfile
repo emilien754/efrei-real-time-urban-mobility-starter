@@ -15,8 +15,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # Dépendances d'abord : cette couche est réutilisée tant que la liste ne change pas
-COPY backend/requirements.txt /tmp/requirements.txt
-RUN pip install -r /tmp/requirements.txt && rm /tmp/requirements.txt
+# Versions exactes verrouillées avec leurs empreintes (fichier .lock généré par
+# « uv pip compile --generate-hashes ») : la même image à chaque construction,
+# et un paquet modifié sur PyPI est refusé. --only-binary : uniquement des paquets
+# précompilés (wheels), aucun script d'installation n'est exécuté.
+COPY backend/requirements.lock /tmp/requirements.lock
+RUN pip install --only-binary :all: --require-hashes -r /tmp/requirements.lock \
+    && rm /tmp/requirements.lock
 
 # Seulement le code utile à l'exécution (ni tests, ni docs, ni .env)
 COPY starter/__init__.py starter/__init__.py

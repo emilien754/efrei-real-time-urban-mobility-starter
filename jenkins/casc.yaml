@@ -1,0 +1,68 @@
+# Configuration de Jenkins en code (plugin Configuration as Code), lue au démarrage.
+# Les valeurs ${...} viennent de jenkins/.env (hors git) : aucun secret dans ce fichier.
+jenkins:
+  systemMessage: "Real-Time Urban Mobility — CI/CD (configuration : jenkins/casc.yaml)"
+  numExecutors: 1
+  mode: NORMAL
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - string:
+              scope: GLOBAL
+              id: sonar-token
+              description: "Jeton SonarQube Cloud"
+              secret: "${SONAR_TOKEN}"
+          - usernamePassword:
+              scope: GLOBAL
+              id: dockerhub
+              description: "Docker Hub (jeton d'accès Read & Write)"
+              username: "${DOCKERHUB_USER}"
+              password: "${DOCKERHUB_TOKEN}"
+          - file:
+              scope: GLOBAL
+              id: kubeconfig
+              description: "Accès k3s limité au namespace urban-mobility"
+              fileName: kubeconfig
+              secretBytes: "${readFileBase64:/run/secrets/kubeconfig}"
+
+unclassified:
+  location:
+    url: "http://servemilien:8090/"
+
+# Le job est créé automatiquement : pipeline lu dans le Jenkinsfile de la branche dev,
+# vérification de GitHub toutes les 5 minutes (le serveur n'est pas joignable par un webhook).
+jobs:
+  - script: >
+      pipelineJob('urban-mobility') {
+        description('Tests, SonarQube, images Docker Hub et déploiement k3s de la branche dev')
+        properties {
+          pipelineTriggers {
+            triggers {
+              pollSCM { scmpoll_spec('H/5 * * * *') }
+            }
+          }
+        }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('https://github.com/emilien754/efrei-real-time-urban-mobility-starter.git') }
+                branch('*/dev')
+              }
+            }
+            scriptPath('Jenkinsfile')
+            lightweight(true)
+          }
+        }
+      }

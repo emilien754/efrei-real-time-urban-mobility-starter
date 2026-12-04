@@ -173,8 +173,10 @@ def create_app(repository: Repository | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.repository = repository or Repository.from_env()
-        yield
-        app.state.repository.close()
+        try:
+            yield
+        finally:  # fermeture de Cassandra même si l'arrêt est interrompu par une erreur
+            app.state.repository.close()
 
     app = FastAPI(
         title="Urban Mobility API",

@@ -1,0 +1,59 @@
+# Compte k3s de Jenkins : il ne peut QUE mettre à jour les images de l'application
+# dans le namespace urban-mobility et vérifier le résultat. Aucun accès aux Secrets,
+# aux bases (StatefulSets) ni aux autres namespaces.
+# Appliqué une fois : kubectl apply -f jenkins/k8s-rbac.yaml
+# Révocation : kubectl delete -f jenkins/k8s-rbac.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: jenkins-deployer
+  namespace: urban-mobility
+---
+# Jeton longue durée du compte (lu par jenkins/make-kubeconfig.sh)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: jenkins-deployer-token
+  namespace: urban-mobility
+  annotations:
+    kubernetes.io/service-account.name: jenkins-deployer
+type: kubernetes.io/service-account-token
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: jenkins-deployer
+  namespace: urban-mobility
+rules:
+  # changer l'image, suivre le déploiement, revenir en arrière
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["batch"]
+    resources: ["cronjobs"]
+    verbs: ["get", "list", "patch"]
+  # vérification : état des pods et appel de /api/health à travers le Service
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["services/proxy"]
+    resourceNames: ["api:8000"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: jenkins-deployer
+  namespace: urban-mobility
+subjects:
+  - kind: ServiceAccount
+    name: jenkins-deployer
+    namespace: urban-mobility
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: jenkins-deployer

@@ -1,0 +1,25 @@
+# Jenkins du projet, en Podman root (comme les autres services du serveur).
+# Lancement (depuis ce dossier) : sudo podman-compose up -d --build
+services:
+  jenkins:
+    build: .
+    image: localhost/urban-mobility-jenkins:1
+    container_name: jenkins
+    restart: always
+    # UID 1000 = emilien : accès au Podman rootless, aucun droit root
+    user: "1000:1000"
+    ports:
+      - "100.82.50.60:8090:8080"   # Tailscale
+      - "192.168.1.35:8090:8080"   # réseau local
+    env_file: .env
+    environment:
+      JAVA_OPTS: "-Xmx512m -Djenkins.install.runSetupWizard=false"
+      CASC_JENKINS_CONFIG: /casc/casc.yaml
+      DOCKERHUB_USER: emilienmo
+      # podman-remote parle au Podman rootless d'emilien par ce socket
+      CONTAINER_HOST: unix:///run/podman/podman.sock
+    volumes:
+      - /srv/appdata/jenkins:/var/jenkins_home
+      - ./casc.yaml:/casc/casc.yaml:ro
+      - ./kubeconfig:/run/secrets/kubeconfig:ro
+      - /run/user/1000/podman/podman.sock:/run/podman/podman.sock
