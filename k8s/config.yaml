@@ -1,0 +1,25 @@
+# Réglages de l'application (aucune valeur secrète ici).
+# Le mot de passe PostgreSQL vient du Secret « postgres » (créé à la main, hors git).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: urban-mobility-config
+  namespace: urban-mobility
+data:
+  LOG_LEVEL: INFO
+  WEATHER_LATITUDE: "48.8566"
+  WEATHER_LONGITUDE: "2.3522"
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: urban_mobility
+  POSTGRES_USER: urban_mobility
+  # Les 3 nœuds, par leur nom DNS stable (Service headless « cassandra »)
+  CASSANDRA_HOSTS: cassandra-0.cassandra,cassandra-1.cassandra,cassandra-2.cassandra
+  CASSANDRA_PORT: "9042"
+  CASSANDRA_KEYSPACE: urban_mobility
+  CASSANDRA_CONSISTENCY: QUORUM
+  CASSANDRA_REPLICATION_FACTOR: "3"
+  CASSANDRA_TTL_DAYS: "7"
+  CASSANDRA_LOCAL_DC: datacenter1
+  # Adresse de l'API vue depuis le dashboard (Service « api » du namespace)
+  API_URL: http://api:8000

@@ -1,0 +1,20 @@
+# Point d'entrée du déploiement : kubectl apply -k k8s/
+#
+# Les versions des images sont fixées ici, en un seul endroit (tag = commit).
+# Pour déployer une autre version (Jenkins le fera à chaque build) :
+#   cd k8s && kubectl kustomize edit set image ... (ou modifier newTag) && kubectl apply -k .
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - 00-namespace.yaml
+  - postgres.yaml
+  - cassandra.yaml
+  - config.yaml
+  - collector.yaml
+  - api.yaml
+  - dashboard.yaml
+images:
+  - name: docker.io/emilienmo/urban-mobility-backend
+    newTag: c2a145d
+  - name: docker.io/emilienmo/urban-mobility-dashboard
+    newTag: c2a145d

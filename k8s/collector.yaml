@@ -1,0 +1,47 @@
+# Collecte toutes les 10 minutes : extraction Dott + météo, nettoyage,
+# enregistrement dans PostgreSQL et Cassandra (python -m data_pipeline.run).
+# Code de sortie 1 en cas d'échec : k3s marque le Job en échec.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: collector
+  namespace: urban-mobility
+  labels:
+    app: collector
+spec:
+  schedule: "*/10 * * * *"
+  timeZone: Etc/UTC
+  # Jamais deux collectes en même temps : si la précédente dure, on saute celle-ci
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1             # un seul nouvel essai ; la collecte suivante arrive 10 min après
+      activeDeadlineSeconds: 300  # une collecte bloquée est arrêtée au bout de 5 min
+      ttlSecondsAfterFinished: 3600
+      template:
+        metadata:
+          labels:
+            app: collector
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: collector
+              image: docker.io/emilienmo/urban-mobility-backend
+              command: ["python", "-m", "data_pipeline.run"]
+              envFrom:
+                - configMapRef:
+                    name: urban-mobility-config
+              env:
+                - name: POSTGRES_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: postgres
+                      key: POSTGRES_PASSWORD
+              resources:
+                requests:
+                  memory: 128Mi
+                  cpu: 50m
+                limits:
+                  memory: 384Mi
