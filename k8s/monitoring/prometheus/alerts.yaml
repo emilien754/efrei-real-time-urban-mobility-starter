@@ -1,0 +1,137 @@
+# Règles d'alerte, évaluées par Prometheus toutes les 30 s.
+# Une alerte passe « pending » dès que la condition est vraie, puis « firing » si elle
+# le reste pendant la durée « for ». Visibles dans Grafana (panneau « Alertes actives »)
+# et dans Prometheus (/alerts).
+groups:
+  - name: application
+    rules:
+      - alert: ApiIndisponible
+        expr: up{job="api"} == 0
+        for: 1m
+        labels:
+          severity: critique
+        annotations:
+          summary: "L'API ne répond plus à Prometheus"
+          description: "Le dashboard ne peut plus afficher de données. Voir : kubectl -n urban-mobility get pods -l app=api"
+
+      - alert: PostgresIndisponible
+        expr: urban_mobility_postgres_up == 0
+        for: 1m
+        labels:
+          severity: critique
+        annotations:
+          summary: "PostgreSQL injoignable depuis l'API"
+          description: "L'API répond 503 sur toutes les données courantes."
+
+      - alert: CassandraIndisponible
+        expr: urban_mobility_cassandra_up == 0
+        for: 2m
+        labels:
+          severity: avertissement
+        annotations:
+          summary: "Cassandra injoignable depuis l'API"
+          description: "L'historique des véhicules est indisponible et la collecte échoue ; le reste du dashboard fonctionne."
+
+      - alert: TauxErreursEleve
+        expr: |
+          sum(rate(urban_mobility_http_requests_total{status=~"5.."}[5m]))
+            / sum(rate(urban_mobility_http_requests_total[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: critique
+        annotations:
+          summary: "Plus de 5 % des requêtes de l'API en erreur serveur (5xx)"
+          description: "Taux actuel : {{ $value | humanizePercentage }}."
+
+      - alert: LatenceElevee
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(urban_mobility_http_request_duration_seconds_bucket[5m]))) > 1
+        for: 10m
+        labels:
+          severity: avertissement
+        annotations:
+          summary: "95 % des requêtes de l'API prennent plus d'une seconde"
+          description: "Latence p95 : {{ $value | humanizeDuration }}."
+
+  - name: donnees
+    rules:
+      - alert: CollecteEnRetard
+        expr: time() - urban_mobility_last_collection_timestamp_seconds > 1800
+        labels:
+          severity: critique
+        annotations:
+          summary: "Aucune collecte réussie depuis plus de 30 minutes"
+          description: "Dernière collecte il y a {{ $value | humanizeDuration }} (une collecte toutes les 10 min est prévue)."
+
+      - alert: CollecteEnEchec
+        # La dernière exécution planifiée a plus de 15 min d'avance sur le dernier succès :
+        # au moins deux collectes de suite ont échoué.
+        expr: |
+          kube_cronjob_status_last_schedule_time{cronjob="collector"}
+            - kube_cronjob_status_last_successful_time{cronjob="collector"} > 900
+        labels:
+          severity: avertissement
+        annotations:
+          summary: "Le CronJob collector échoue"
+          description: "Voir : kubectl -n urban-mobility get jobs ; kubectl -n urban-mobility logs job/<nom>"
+
+  - name: kubernetes
+    rules:
+      - alert: CassandraNoeudManquant
+        expr: kube_statefulset_status_replicas_ready{statefulset="cassandra"} < 3
+        for: 2m
+        labels:
+          severity: avertissement
+        annotations:
+          summary: "{{ $value }} nœud(s) Cassandra prêt(s) sur 3"
+          description: "QUORUM tient avec 2 nœuds ; avec 1 seul, la collecte échoue."
+
+      - alert: PodNonPret
+        expr: |
+          (kube_pod_status_ready{condition="true"} == 0)
+            and on (pod) (kube_pod_status_phase{phase="Running"} == 1)
+        for: 5m
+        labels:
+          severity: avertissement
+        annotations:
+          summary: "Le pod {{ $labels.pod }} tourne mais n'est pas prêt"
+          description: "Sa sonde de disponibilité échoue depuis 5 minutes."
+
+      - alert: PodRedemarreEnBoucle
+        expr: increase(kube_pod_container_status_restarts_total[30m]) > 3
+        labels:
+          severity: avertissement
+        annotations:
+          summary: "Le pod {{ $labels.pod }} a redémarré plus de 3 fois en 30 minutes"
+          description: "Voir : kubectl -n urban-mobility logs {{ $labels.pod }} --previous"
+
+  - name: ci-cd
+    rules:
+      - alert: BuildJenkinsEnEchec
+        # Résultat du dernier build : 0 succès, 1 instable, 2 échec, 3 non construit, 4 annulé
+        expr: default_jenkins_builds_last_build_result_ordinal{jenkins_job="urban-mobility"} == 2
+        labels:
+          severity: avertissement
+        annotations:
+          summary: "Le dernier build Jenkins du pipeline urban-mobility a échoué"
+          description: "Rien n'est publié ni déployé tant que le pipeline est rouge : http://servemilien:8090/job/urban-mobility/"
+
+      - alert: JenkinsInjoignable
+        expr: up{job="jenkins"} == 0
+        for: 5m
+        labels:
+          severity: avertissement
+        annotations:
+          summary: "Prometheus ne joint plus Jenkins"
+          description: "Le pipeline CI/CD ne tourne plus : vérifier le conteneur jenkins (Podman root)."
+
+  - name: supervision
+    rules:
+      - alert: CibleSupervisionAbsente
+        expr: up{job=~"prometheus|kube-state-metrics"} == 0
+        for: 5m
+        labels:
+          severity: avertissement
+        annotations:
+          summary: "La cible {{ $labels.job }} ne répond plus à Prometheus"
+          description: "Une partie des panneaux Grafana est vide."

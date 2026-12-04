@@ -1,6 +1,7 @@
 """API REST FastAPI : données du dashboard de mobilité (lecture seule).
 
-Lancement : ``uvicorn backend.app.main:app`` (documentation sur ``/docs``).
+Lancement : ``uvicorn backend.app.main:app`` (documentation sur ``/docs``,
+métriques Prometheus sur ``/metrics``).
 Réglages : les mêmes variables ``POSTGRES_*`` et ``CASSANDRA_*`` que la collecte.
 """
 from __future__ import annotations
@@ -16,6 +17,7 @@ from fastapi.responses import JSONResponse
 
 from backend.app import schemas
 from backend.app.filters import VehicleFilters
+from backend.app.metrics import setup_metrics
 from backend.app.repository import Repository
 from data_pipeline.load import StorageError
 
@@ -185,6 +187,7 @@ def create_app(repository: Repository | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.include_router(router)
+    setup_metrics(app)
     app.add_exception_handler(StorageError, storage_error_handler)
     return app
 

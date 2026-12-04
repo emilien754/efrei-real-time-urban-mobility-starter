@@ -1,0 +1,10 @@
+# Tableaux de bord chargés depuis les fichiers JSON du dossier (ConfigMap grafana-dashboards).
+apiVersion: 1
+providers:
+  - name: urban-mobility
+    folder: Urban Mobility
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false   # la source de vérité est le fichier dans git
+    options:
+      path: /etc/grafana/dashboards

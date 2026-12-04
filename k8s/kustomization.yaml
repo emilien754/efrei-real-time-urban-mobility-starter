@@ -13,6 +13,7 @@ resources:
   - collector.yaml
   - api.yaml
   - dashboard.yaml
+  - monitoring        # Prometheus, Grafana, kube-state-metrics (k8s/monitoring/)
 images:
   - name: docker.io/emilienmo/urban-mobility-backend
     newTag: c2a145d

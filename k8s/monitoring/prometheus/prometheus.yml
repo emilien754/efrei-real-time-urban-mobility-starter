@@ -1,0 +1,31 @@
+# Configuration de Prometheus : quoi relever, et à quelle fréquence.
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s   # fréquence de calcul des règles d'alerte
+
+rule_files:
+  - /etc/prometheus/alerts.yaml
+
+scrape_configs:
+  # Prometheus lui-même (santé de la supervision)
+  - job_name: prometheus
+    static_configs:
+      - targets: [localhost:9090]
+
+  # API FastAPI : trafic HTTP, latence, état des bases, fraîcheur des données (/metrics)
+  - job_name: api
+    static_configs:
+      - targets: [api:8000]
+
+  # État des objets Kubernetes du namespace (pods, déploiements, CronJob collector)
+  - job_name: kube-state-metrics
+    static_configs:
+      - targets: [kube-state-metrics:8080]
+
+  # Jenkins (plugin prometheus) : résultat et durée des builds du pipeline CI/CD.
+  # Jenkins tourne hors de k3s, sur le serveur (Podman), port 8090 du réseau local.
+  - job_name: jenkins
+    scrape_interval: 60s
+    metrics_path: /prometheus/
+    static_configs:
+      - targets: [192.168.1.35:8090]

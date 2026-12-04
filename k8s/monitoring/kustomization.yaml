@@ -1,0 +1,27 @@
+# Supervision : kube-state-metrics, Prometheus (+ alertes) et Grafana.
+# Installation seule : kubectl apply -k k8s/monitoring
+# (inclus aussi dans k8s/kustomization.yaml pour une installation complète).
+#
+# Les fichiers de configuration deviennent des ConfigMaps dont le nom porte une
+# empreinte du contenu : modifier un fichier puis réappliquer relance le pod concerné.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: urban-mobility
+resources:
+  - kube-state-metrics.yaml
+  - prometheus.yaml
+  - grafana.yaml
+configMapGenerator:
+  - name: prometheus-config
+    files:
+      - prometheus/prometheus.yml
+      - prometheus/alerts.yaml
+  - name: grafana-datasources
+    files:
+      - grafana/datasources.yaml
+  - name: grafana-dashboard-providers
+    files:
+      - grafana/dashboard-providers.yaml
+  - name: grafana-dashboards
+    files:
+      - grafana/supervision.json
