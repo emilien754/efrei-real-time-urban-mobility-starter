@@ -1,0 +1,7 @@
+# Espace de noms du projet, séparé des autres projets du cluster (m2ops).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: urban-mobility
+  labels:
+    app.kubernetes.io/part-of: urban-mobility

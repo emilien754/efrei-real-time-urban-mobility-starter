@@ -1,0 +1,105 @@
+# Cassandra : historique des snapshots, 3 nœuds (le keyspace est en RF=3).
+#
+# Choix pour des nœuds les plus légers possible :
+# - tas Java limité à 256 Mo (MAX_HEAP_SIZE), jeune génération à 64 Mo ;
+# - sondes TCP sur le port CQL 9042 au lieu de « nodetool status » (nodetool
+#   lance une JVM à chaque appel : plus de 100 Mo et plusieurs secondes) ;
+# - pas d'authentification (accès limité au cluster, comme PostgreSQL) ;
+# - limite mémoire du pod à 768 Mo : tas 256 Mo + mémoire hors tas (classes,
+#   caches, tampons réseau) ; une JVM Cassandra consomme environ 2 fois son tas.
+#
+# Les nœuds démarrent un par un (OrderedReady) : Cassandra n'aime pas que
+# plusieurs nœuds rejoignent l'anneau en même temps.
+apiVersion: v1
+kind: Service
+metadata:
+  name: cassandra
+  namespace: urban-mobility
+  labels:
+    app: cassandra
+spec:
+  # Service « headless » : pas d'adresse unique, chaque pod a son nom DNS
+  # (cassandra-0.cassandra, cassandra-1.cassandra, cassandra-2.cassandra).
+  clusterIP: None
+  # Les noms DNS existent même avant que le pod soit prêt : nécessaire pour
+  # que cassandra-0 (le « seed ») soit trouvé pendant le démarrage.
+  publishNotReadyAddresses: true
+  selector:
+    app: cassandra
+  ports:
+    - name: cql
+      port: 9042
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: cassandra
+  namespace: urban-mobility
+  labels:
+    app: cassandra
+spec:
+  serviceName: cassandra
+  replicas: 3
+  podManagementPolicy: OrderedReady
+  selector:
+    matchLabels:
+      app: cassandra
+  template:
+    metadata:
+      labels:
+        app: cassandra
+    spec:
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: cassandra
+          image: cassandra:5.0
+          env:
+            - name: CASSANDRA_CLUSTER_NAME
+              value: urban-mobility
+            # Nœud de rendez-vous : les autres nœuds le contactent pour rejoindre l'anneau.
+            - name: CASSANDRA_SEEDS
+              value: cassandra-0.cassandra.urban-mobility.svc.cluster.local
+            - name: MAX_HEAP_SIZE
+              value: 256M
+            - name: HEAP_NEWSIZE
+              value: 64M
+            - name: TZ
+              value: UTC
+          ports:
+            - name: intra-node
+              containerPort: 7000
+            - name: cql
+              containerPort: 9042
+          # Le démarrage peut être long sur un disque dur : jusqu'à 10 minutes.
+          startupProbe:
+            tcpSocket:
+              port: cql
+            periodSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket:
+              port: cql
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: cql
+            periodSeconds: 30
+            failureThreshold: 4
+          resources:
+            requests:
+              memory: 512Mi
+              cpu: 100m
+            limits:
+              memory: 768Mi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/cassandra
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 2Gi
