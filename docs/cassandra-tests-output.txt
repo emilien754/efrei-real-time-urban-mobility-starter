@@ -1,0 +1,282 @@
+# Exécution du 2026-12-04 16:40 UTC
+
+==================== Préparation : keyspace de test en RF=3 ====================
+
+$ [cassandra-0] CONSISTENCY ALL; DROP KEYSPACE IF EXISTS consistency_test;
+  -> RÉUSSI
+
+$ [cassandra-0] CONSISTENCY ALL; CREATE KEYSPACE consistency_test WITH replication = {'class': 'SimpleStrategy', 'replication_factor': 3};
+  -> RÉUSSI
+
+$ [cassandra-0] CONSISTENCY ALL; CREATE TABLE consistency_test.kv (id text PRIMARY KEY, value text);
+  -> RÉUSSI
+
+$ nodetool describecluster (versions du schéma)
+  	Schema versions:
+  		6155e9cb-56bf-3606-86c9-b364359868a4: [10.42.0.171, 10.42.0.121, 10.42.0.173]
+
+$ nodetool status consistency_test
+  --  Address      Load      Tokens  Owns (effective)  Host ID                               Rack 
+  UN  10.42.0.173  9.28 MiB  16      100.0%            46f093b5-8930-44b7-a980-768dc3662652  rack1
+  UN  10.42.0.171  9.23 MiB  16      100.0%            53cdfe43-2966-442f-8b0b-7482e5a59b08  rack1
+  UN  10.42.0.121  9.2 MiB   16      100.0%            f3025b7c-9a84-4c07-b485-b81b966b1dfe  rack1
+
+==================== Scénario 1 : cluster sain (3 nœuds) ====================
+# RF=3 : chaque ligne est copiée sur les 3 nœuds :
+
+$ nodetool getendpoints consistency_test kv s1-one
+  10.42.0.171
+  10.42.0.173
+  10.42.0.121
+
+$ [cassandra-0] CONSISTENCY ONE; INSERT INTO consistency_test.kv (id, value) VALUES ('s1-one', 'écrit en ONE');
+  -> RÉUSSI
+
+$ [cassandra-0] CONSISTENCY ONE; SELECT id, value FROM consistency_test.kv WHERE id = 's1-one';
+   id     | value
+  --------+--------------
+   s1-one | écrit en ONE
+  (1 rows)
+  -> RÉUSSI
+
+$ [cassandra-0] CONSISTENCY QUORUM; INSERT INTO consistency_test.kv (id, value) VALUES ('s1-quorum', 'écrit en QUORUM');
+  -> RÉUSSI
+
+$ [cassandra-0] CONSISTENCY QUORUM; SELECT id, value FROM consistency_test.kv WHERE id = 's1-quorum';
+   id        | value
+  -----------+-----------------
+   s1-quorum | écrit en QUORUM
+  (1 rows)
+  -> RÉUSSI
+
+$ [cassandra-0] CONSISTENCY ALL; INSERT INTO consistency_test.kv (id, value) VALUES ('s1-all', 'écrit en ALL');
+  -> RÉUSSI
+
+$ [cassandra-0] CONSISTENCY ALL; SELECT id, value FROM consistency_test.kv WHERE id = 's1-all';
+   id     | value
+  --------+--------------
+   s1-all | écrit en ALL
+  (1 rows)
+  -> RÉUSSI
+
+==================== Scénario 2 : un nœud indisponible (cassandra-2 arrêté) ====================
+
+$ kubectl -n urban-mobility scale statefulset cassandra --replicas=2
+# nœuds Up/Normal vus par cassandra-0 : 2
+
+$ nodetool status consistency_test
+  --  Address      Load      Tokens  Owns (effective)  Host ID                               Rack 
+  DN  10.42.0.173  9.28 MiB  16      100.0%            46f093b5-8930-44b7-a980-768dc3662652  rack1
+  UN  10.42.0.171  9.23 MiB  16      100.0%            53cdfe43-2966-442f-8b0b-7482e5a59b08  rack1
+  UN  10.42.0.121  9.2 MiB   16      100.0%            f3025b7c-9a84-4c07-b485-b81b966b1dfe  rack1
+
+$ [cassandra-0] CONSISTENCY ONE; INSERT INTO consistency_test.kv (id, value) VALUES ('s2-one', 'écrit en ONE sans cassandra-2');
+  -> RÉUSSI
+
+$ [cassandra-0] CONSISTENCY ONE; SELECT id, value FROM consistency_test.kv WHERE id = 's2-one';
+   id     | value
+  --------+-------------------------------
+   s2-one | écrit en ONE sans cassandra-2
+  (1 rows)
+  -> RÉUSSI
+
+$ [cassandra-0] CONSISTENCY QUORUM; INSERT INTO consistency_test.kv (id, value) VALUES ('s2-quorum', 'écrit en QUORUM sans cassandra-2');
+  -> RÉUSSI
+
+$ [cassandra-0] CONSISTENCY QUORUM; SELECT id, value FROM consistency_test.kv WHERE id = 's2-quorum';
+   id        | value
+  -----------+----------------------------------
+   s2-quorum | écrit en QUORUM sans cassandra-2
+  (1 rows)
+  -> RÉUSSI
+
+$ [cassandra-0] CONSISTENCY ALL; INSERT INTO consistency_test.kv (id, value) VALUES ('s2-all', 'écrit en ALL sans cassandra-2');
+  <stdin>:1:NoHostAvailable: ('Unable to complete the operation against any hosts', {<Host: 127.0.0.1:9042 datacenter1>: Unavailable('Error from server: code=1000 [Unavailable exception] message="Cannot achieve consistency level ALL" info={\'consistency\': \'ALL\', \'required_replicas\': 3, \'alive_replicas\': 2}')})
+  command terminated with exit code 2
+  -> ÉCHEC
+
+$ [cassandra-0] CONSISTENCY ALL; SELECT id, value FROM consistency_test.kv WHERE id = 's2-all';
+  <stdin>:1:NoHostAvailable: ('Unable to complete the operation against any hosts', {<Host: 127.0.0.1:9042 datacenter1>: Unavailable('Error from server: code=1000 [Unavailable exception] message="Cannot achieve consistency level ALL" info={\'consistency\': \'ALL\', \'required_replicas\': 3, \'alive_replicas\': 2}')})
+  command terminated with exit code 2
+  -> ÉCHEC
+# Écritures manquées par cassandra-2, gardées par le coordinateur (hints) :
+# Attente de 15 s : écriture des hints sur disque
+# Host ID de cassandra-2 (DN) : 46f093b5-8930-44b7-a980-768dc3662652
+
+$ [cassandra-0] ls /opt/cassandra/data/hints
+  4 46f093b5-8930-44b7-a980-768dc3662652-1796402627020-2.hints
+
+==================== Scénario 3 : retour du nœud et convergence ====================
+
+$ kubectl -n urban-mobility scale statefulset cassandra --replicas=3
+# nœuds Up/Normal vus par cassandra-0 : 3
+
+$ nodetool status consistency_test
+  --  Address      Load       Tokens  Owns (effective)  Host ID                               Rack 
+  UN  10.42.0.176  10.18 MiB  16      100.0%            46f093b5-8930-44b7-a980-768dc3662652  rack1
+  UN  10.42.0.171  9.23 MiB   16      100.0%            53cdfe43-2966-442f-8b0b-7482e5a59b08  rack1
+  UN  10.42.0.121  9.21 MiB   16      100.0%            f3025b7c-9a84-4c07-b485-b81b966b1dfe  rack1
+# Attente de la livraison des hints à cassandra-2 (3 min max) :
+command terminated with exit code 1
+
+$ [cassandra-0] ls /opt/cassandra/data/hints
+  (aucun fichier de hints)
+
+$ [cassandra-0] grep 'Finished hinted handoff' system.log
+  2026-12-04T16:44:27,503 HintsDispatchExecutor.java:300 - Finished hinted handoff of file 46f093b5-8930-44b7-a980-768dc3662652-1796402627020-2.hints to endpoint /10.42.0.176:7000: 46f093b5-8930-44b7-a980-768dc3662652
+# (1 livraison(s) depuis le début du test)
+# Hints livrés : la copie de cassandra-2 est à jour sans aucune réparation.
+# 10 lectures en ONE coordonnées par cassandra-2 : toujours la bonne valeur.
+
+$ 10 lectures : [cassandra-2] CONSISTENCY ONE; SELECT value FROM consistency_test.kv WHERE id = 's2-one';
+  10 fois : écrit en ONE sans cassandra-2
+
+$ 10 lectures : [cassandra-2] CONSISTENCY ONE; SELECT value FROM consistency_test.kv WHERE id = 's2-quorum';
+  10 fois : écrit en QUORUM sans cassandra-2
+# Lecture en ALL : les 3 copies répondent, cassandra-2 compris :
+
+$ [cassandra-0] CONSISTENCY ALL; SELECT id, value FROM consistency_test.kv WHERE id = 's2-one';
+   id     | value
+  --------+-------------------------------
+   s2-one | écrit en ONE sans cassandra-2
+  (1 rows)
+  -> RÉUSSI
+
+==================== Scénario 4 : deux nœuds indisponibles (cassandra-1 et cassandra-2 arrêtés) ====================
+
+$ kubectl -n urban-mobility scale statefulset cassandra --replicas=1
+# nœuds Up/Normal vus par cassandra-0 : 1
+
+$ nodetool status consistency_test
+  --  Address      Load       Tokens  Owns (effective)  Host ID                               Rack 
+  DN  10.42.0.176  10.18 MiB  16      100.0%            46f093b5-8930-44b7-a980-768dc3662652  rack1
+  DN  10.42.0.171  9.24 MiB   16      100.0%            53cdfe43-2966-442f-8b0b-7482e5a59b08  rack1
+  UN  10.42.0.121  9.21 MiB   16      100.0%            f3025b7c-9a84-4c07-b485-b81b966b1dfe  rack1
+
+$ [cassandra-0] CONSISTENCY ONE; INSERT INTO consistency_test.kv (id, value) VALUES ('s4-one', 'écrit en ONE avec un seul nœud');
+  -> RÉUSSI
+
+$ [cassandra-0] CONSISTENCY ONE; SELECT id, value FROM consistency_test.kv WHERE id = 's4-one';
+   id     | value
+  --------+--------------------------------
+   s4-one | écrit en ONE avec un seul nœud
+  (1 rows)
+  -> RÉUSSI
+
+$ [cassandra-0] CONSISTENCY QUORUM; INSERT INTO consistency_test.kv (id, value) VALUES ('s4-quorum', 'écrit en QUORUM avec un seul nœud');
+  <stdin>:1:NoHostAvailable: ('Unable to complete the operation against any hosts', {<Host: 127.0.0.1:9042 datacenter1>: Unavailable('Error from server: code=1000 [Unavailable exception] message="Cannot achieve consistency level QUORUM" info={\'consistency\': \'QUORUM\', \'required_replicas\': 2, \'alive_replicas\': 1}')})
+  command terminated with exit code 2
+  -> ÉCHEC
+
+$ [cassandra-0] CONSISTENCY QUORUM; SELECT id, value FROM consistency_test.kv WHERE id = 's4-quorum';
+  <stdin>:1:NoHostAvailable: ('Unable to complete the operation against any hosts', {<Host: 127.0.0.1:9042 datacenter1>: Unavailable('Error from server: code=1000 [Unavailable exception] message="Cannot achieve consistency level QUORUM" info={\'consistency\': \'QUORUM\', \'required_replicas\': 2, \'alive_replicas\': 1}')})
+  command terminated with exit code 2
+  -> ÉCHEC
+
+$ [cassandra-0] CONSISTENCY ALL; INSERT INTO consistency_test.kv (id, value) VALUES ('s4-all', 'écrit en ALL avec un seul nœud');
+  <stdin>:1:NoHostAvailable: ('Unable to complete the operation against any hosts', {<Host: 127.0.0.1:9042 datacenter1>: Unavailable('Error from server: code=1000 [Unavailable exception] message="Cannot achieve consistency level ALL" info={\'consistency\': \'ALL\', \'required_replicas\': 3, \'alive_replicas\': 1}')})
+  command terminated with exit code 2
+  -> ÉCHEC
+
+$ [cassandra-0] CONSISTENCY ALL; SELECT id, value FROM consistency_test.kv WHERE id = 's4-all';
+  <stdin>:1:NoHostAvailable: ('Unable to complete the operation against any hosts', {<Host: 127.0.0.1:9042 datacenter1>: Unavailable('Error from server: code=1000 [Unavailable exception] message="Cannot achieve consistency level ALL" info={\'consistency\': \'ALL\', \'required_replicas\': 3, \'alive_replicas\': 1}')})
+  command terminated with exit code 2
+  -> ÉCHEC
+# Données écrites quand le cluster était sain, relues avec un seul nœud :
+
+$ [cassandra-0] CONSISTENCY ONE; SELECT id, value FROM consistency_test.kv WHERE id = 's1-all';
+   id     | value
+  --------+--------------
+   s1-all | écrit en ALL
+  (1 rows)
+  -> RÉUSSI
+
+$ [cassandra-0] CONSISTENCY QUORUM; SELECT id, value FROM consistency_test.kv WHERE id = 's1-all';
+  <stdin>:1:NoHostAvailable: ('Unable to complete the operation against any hosts', {<Host: 127.0.0.1:9042 datacenter1>: Unavailable('Error from server: code=1000 [Unavailable exception] message="Cannot achieve consistency level QUORUM" info={\'consistency\': \'QUORUM\', \'required_replicas\': 2, \'alive_replicas\': 1}')})
+  command terminated with exit code 2
+  -> ÉCHEC
+
+$ kubectl -n urban-mobility scale statefulset cassandra --replicas=3
+# nœuds Up/Normal vus par cassandra-0 : 3
+
+$ nodetool status consistency_test
+  --  Address      Load       Tokens  Owns (effective)  Host ID                               Rack 
+  UN  10.42.0.178  10.15 MiB  16      100.0%            53cdfe43-2966-442f-8b0b-7482e5a59b08  rack1
+  UN  10.42.0.179  9.05 MiB   16      100.0%            46f093b5-8930-44b7-a980-768dc3662652  rack1
+  UN  10.42.0.121  9.2 MiB    16      100.0%            f3025b7c-9a84-4c07-b485-b81b966b1dfe  rack1
+
+==================== Scénario 5 : cohérence (écriture en ONE, lecture en ONE puis QUORUM) ====================
+# Hinted handoff coupé sur les 3 nœuds : la copie manquée ne sera PAS renvoyée
+# au retour du nœud (on simule une absence plus longue que la fenêtre des hints).
+$ [cassandra-0] nodetool disablehandoff
+$ [cassandra-1] nodetool disablehandoff
+$ [cassandra-2] nodetool disablehandoff
+
+$ [cassandra-0] CONSISTENCY ALL; INSERT INTO consistency_test.kv (id, value) VALUES ('s5', 'v1 (ancienne)');
+  -> RÉUSSI
+
+$ kubectl -n urban-mobility scale statefulset cassandra --replicas=2
+# nœuds Up/Normal vus par cassandra-0 : 2
+
+$ [cassandra-0] CONSISTENCY ONE; INSERT INTO consistency_test.kv (id, value) VALUES ('s5', 'v2 (nouvelle)');
+  -> RÉUSSI
+# Attente de 15 s : écriture des hints sur disque
+
+$ [cassandra-0] ls /opt/cassandra/data/hints
+  (aucun fichier de hints)
+
+$ kubectl -n urban-mobility scale statefulset cassandra --replicas=3
+# nœuds Up/Normal vus par cassandra-0 : 3
+
+$ nodetool status consistency_test
+  --  Address      Load      Tokens  Owns (effective)  Host ID                               Rack 
+  UN  10.42.0.180  8.9 MiB   16      100.0%            46f093b5-8930-44b7-a980-768dc3662652  rack1
+  UN  10.42.0.178  8.91 MiB  16      100.0%            53cdfe43-2966-442f-8b0b-7482e5a59b08  rack1
+  UN  10.42.0.121  9.21 MiB  16      100.0%            f3025b7c-9a84-4c07-b485-b81b966b1dfe  rack1
+# Copies locales : cassandra-0 a v2, cassandra-2 a toujours v1 (aucun hint).
+
+$ [cassandra-0] nodetool flush + sstabledump -d -k s5 (copie locale sur disque)
+  value=v2 (nouvelle) ts=1796402802105980
+
+$ [cassandra-2] nodetool flush + sstabledump -d -k s5 (copie locale sur disque)
+  value=v1 (ancienne) ts=1796402799085998
+# 20 lectures en ONE : un seul réplica répond, choisi par le coordinateur (le plus
+# rapide selon le « dynamic snitch ») : si c'est cassandra-2, la réponse est v1.
+
+$ 20 lectures : [cassandra-2] CONSISTENCY ONE; SELECT value FROM consistency_test.kv WHERE id = 's5';
+  18 fois : v1 (ancienne)
+  2 fois : v2 (nouvelle)
+# 10 lectures en QUORUM : 2 copies sur 3 sont comparées ; au moins une a v2,
+# et la plus récente (horodatage) gagne : toujours v2.
+
+$ 10 lectures : [cassandra-2] CONSISTENCY QUORUM; SELECT value FROM consistency_test.kv WHERE id = 's5';
+  10 fois : v2 (nouvelle)
+# Lecture en ALL : les 3 copies sont comparées, celle de cassandra-2 est en retard,
+# elle est réparée (read repair) avant la réponse.
+
+$ [cassandra-2] CONSISTENCY ALL; SELECT id, value FROM consistency_test.kv WHERE id = 's5';
+   id | value
+  ----+---------------
+   s5 | v2 (nouvelle)
+  (1 rows)
+  -> RÉUSSI
+# Copie locale de cassandra-2 après la réparation :
+
+$ [cassandra-2] nodetool flush + sstabledump -d -k s5 (copie locale sur disque)
+  value=v2 (nouvelle) ts=1796402802105980
+# 10 lectures en ONE après la réparation : toujours v2.
+
+$ 10 lectures : [cassandra-2] CONSISTENCY ONE; SELECT value FROM consistency_test.kv WHERE id = 's5';
+  10 fois : v2 (nouvelle)
+$ [cassandra-0] nodetool enablehandoff
+$ [cassandra-1] nodetool enablehandoff
+$ [cassandra-2] nodetool enablehandoff
+
+==================== Fin : état final du cluster ====================
+
+$ nodetool status consistency_test
+  --  Address      Load      Tokens  Owns (effective)  Host ID                               Rack 
+  UN  10.42.0.180  8.88 MiB  16      100.0%            46f093b5-8930-44b7-a980-768dc3662652  rack1
+  UN  10.42.0.178  8.92 MiB  16      100.0%            53cdfe43-2966-442f-8b0b-7482e5a59b08  rack1
+  UN  10.42.0.121  9.21 MiB  16      100.0%            f3025b7c-9a84-4c07-b485-b81b966b1dfe  rack1
+# Fin à 16:48 UTC
