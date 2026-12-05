@@ -1,27 +1,10 @@
-# Documentation du projet
+# Documentation
 
-Le fichier `architecture.png` présente une vue conceptuelle de l'architecture cible.
+| Fichier | Contenu |
+|---|---|
+| [`cassandra-tests.md`](cassandra-tests.md) | tests de réplication et de cohérence Cassandra (5 scénarios ONE / QUORUM / ALL, hinted handoff, read repair) et leur interprétation |
+| [`cassandra-tests-output.txt`](cassandra-tests-output.txt) | sortie brute de l'exécution de `database/cassandra/consistency-tests.sh` |
+| [`supervision-tests.md`](supervision-tests.md) | tests de panne de la supervision (PostgreSQL, collecte, nœud Cassandra), alertes observées, défauts corrigés |
+| `architecture.png` | vue conceptuelle fournie avec le starter kit ; l'architecture réellement mise en place est décrite (schéma Mermaid) dans le [README principal](../README.md#1-architecture) |
 
-L'architecture commune comprend :
-
-- Les sources de données Dott GBFS et Open-Meteo ;
-- Le pipeline Data Engineering avec Python et Pandas ;
-- Le stockage PostgreSQL et Cassandra ;
-- Le backend FastAPI ;
-- Les tests et la qualité logicielle ;
-- La chaîne CI/CD ;
-- Docker et Kubernetes ;
-- Prometheus et Grafana.
-
-## Choix du dashboard
-
-Deux technologies sont autorisées :
-
-1. Python : Streamlit, Pandas, Plotly et Folium ou PyDeck.
-2. JavaScript : React, JavaScript, Recharts et React Leaflet.
-
-Vous choisissez une seule option.
-
-Les deux interfaces consomment le même backend FastAPI et doivent respecter les mêmes exigences fonctionnelles.
-
-L'architecture est indicative. Vous devez documenter vos choix techniques et les flux de données réellement implémentés.
+Vue d'ensemble, choix techniques, installation : [README principal](../README.md).

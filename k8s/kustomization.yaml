@@ -16,6 +16,6 @@ resources:
   - monitoring        # Prometheus, Grafana, kube-state-metrics (k8s/monitoring/)
 images:
   - name: docker.io/emilienmo/urban-mobility-backend
-    newTag: c2a145d
+    newTag: 756dfad
   - name: docker.io/emilienmo/urban-mobility-dashboard
-    newTag: c2a145d
+    newTag: 756dfad

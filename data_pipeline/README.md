@@ -1,13 +1,12 @@
-# Data Pipeline
+# Pipeline de données (ETL)
 
-Vous devez développer cette partie à partir des clients API du dossier `starter/`.
+| Fichier | Rôle |
+|---|---|
+| `extract.py` | appels Dott GBFS et Open-Meteo (clients de `starter/api`), 3 essais avec attente croissante |
+| `transform.py` | nettoyage, conversions (batterie en %, autonomie en km), niveaux de batterie, disponibilité, rejets, météo |
+| `load.py` | écriture PostgreSQL (une transaction) puis Cassandra (niveau de cohérence configurable) |
+| `config.py` | réglages lus dans l'environnement (aucun mot de passe par défaut) |
+| `run.py` | point d'entrée d'une collecte : `python -m data_pipeline.run` (`--sans-bases` pour ne rien enregistrer) |
 
-Pistes de travail :
-1. extraction des véhicules Dott et des données météo ;
-2. validation et nettoyage des données ;
-3. transformation des unités et calcul des indicateurs ;
-4. horodatage de chaque collecte (snapshot) ;
-5. chargement dans PostgreSQL et Cassandra ;
-6. gestion des erreurs, logs et répétition des collectes.
-
-Attention : `current_fuel_percent` est le nom du champ GBFS. Pour les vélos électriques Dott, il est exploité comme indicateur de charge/énergie, après validation des valeurs.
+Dans k3s, la collecte tourne dans le CronJob `collector` toutes les 10 minutes.
+Règles de transformation : [README principal, section 3](../README.md#3-pipeline-de-données-etl).

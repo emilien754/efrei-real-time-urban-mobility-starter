@@ -1,61 +1,15 @@
-# Dashboard – Real-Time Urban Mobility Intelligence
+# Dashboard – Streamlit
 
-Le développement du tableau de bord interactif est obligatoire.
+Option Python retenue : Streamlit, Pandas, Plotly et PyDeck. Le dashboard ne lit que l'API (`API_URL`).
 
-Vous choisissez librement une des deux technologies suivantes.
+| Fichier | Rôle |
+|---|---|
+| `app.py` | la page : filtres, indicateurs, carte, fiche d'un véhicule, graphiques, tableau |
+| `api_client.py` | appels à l'API, erreurs converties en messages lisibles |
+| `charts.py` | graphiques Plotly, carte PyDeck, couleurs et formats |
+| `Dockerfile` | image `emilienmo/urban-mobility-dashboard` |
+| `requirements-python.txt`, `requirements.lock` | dépendances, et leur version verrouillée avec empreintes |
 
-## Option A – Python
+Lancement local : `API_URL=http://localhost:8000 PYTHONPATH=. streamlit run frontend/app.py`.
 
-Technologies recommandées :
-
-- Streamlit : interface interactive ;
-- Pandas : manipulation des données ;
-- Plotly : graphiques interactifs ;
-- Folium ou PyDeck : cartographie interactive.
-
-### Installation
-
-```bash
-pip install -r frontend/requirements-python.txt
-```
-
-### Démarrage
-
-```bash
-streamlit run frontend/app.py
-```
-
-Le fichier `app.py` est à créer par vos soins.
-
-## Option B – JavaScript
-
-Technologies recommandées :
-
-- React : interface utilisateur ;
-- JavaScript : langage de développement (TypeScript facultatif) ;
-- Recharts : graphiques interactifs ;
-- React Leaflet : cartographie interactive ;
-- Tailwind CSS : mise en forme (facultatif).
-
-Vous organisez librement son application React.
-
-## Exigences fonctionnelles communes
-
-Quelle que soit la technologie choisie, le dashboard doit proposer :
-
-- Les 8 indicateurs KPI définis dans le cahier des charges ;
-- Les 7 graphiques demandés ;
-- Une carte interactive de Paris affichant les véhicules ;
-- Des couleurs permettant de distinguer les niveaux de batterie ;
-- Des filtres interactifs ;
-- Une actualisation périodique des données ;
-- L'affichage de la date et de l'heure de la dernière ingestion.
-
-## Règles importantes
-
-- Une seule technologie de dashboard doit être développée.
-- Les données métier ne doivent pas être codées en dur.
-- Le dashboard doit consommer le backend FastAPI.
-- Les données doivent provenir du pipeline et des stockages prévus dans le projet.
-- Les deux options sont évaluées selon les mêmes critères fonctionnels et qualitatifs.
-- Le choix entre Python et JavaScript n'entraîne aucune pénalité dans la notation.
+Fonctionnalités : [README principal, section 6](../README.md#6-dashboard-streamlit).
