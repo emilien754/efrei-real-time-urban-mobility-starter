@@ -64,11 +64,14 @@ groups:
           description: "Dernière collecte il y a {{ $value | humanizeDuration }} (une collecte toutes les 10 min est prévue)."
 
       - alert: CollecteEnEchec
-        # La dernière exécution planifiée a plus de 15 min d'avance sur le dernier succès :
-        # au moins deux collectes de suite ont échoué.
+        # La dernière exécution planifiée a plus de 15 min d'avance sur le dernier succès,
+        # pendant plus de 5 min : la collecte en cours échoue elle aussi, soit au moins deux
+        # échecs de suite. Sans « for », une seule collecte ratée suffisait à déclencher
+        # l'alerte pendant les secondes où la suivante tournait (vu le 05/12, 16:50).
         expr: |
           kube_cronjob_status_last_schedule_time{cronjob="collector"}
             - kube_cronjob_status_last_successful_time{cronjob="collector"} > 900
+        for: 5m
         labels:
           severity: avertissement
         annotations:
