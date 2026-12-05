@@ -52,13 +52,19 @@ spec:
                 secretKeyRef:
                   name: postgres
                   key: POSTGRES_PASSWORD
-          # Prête = /api/health répond 200 (PostgreSQL joignable ; Cassandra en panne = « dégradé », toujours 200)
+            # PostgreSQL en panne : 503 au bout de 3 s au lieu de 10 (la collecte garde 10 s).
+            # Sinon /metrics dépasse le délai de relevé de Prometheus (10 s) et l'API paraît en panne.
+            - name: POSTGRES_CONNECT_TIMEOUT
+              value: "3"
+          # Prête = le serveur accepte les connexions. On ne teste pas les bases ici non plus :
+          # avec une seule réplique, retirer l'API du Service quand PostgreSQL tombe ne sert à
+          # rien. Elle reste joignable : le dashboard reçoit un 503 explicite au lieu d'un refus
+          # de connexion, et Prometheus continue de relever /metrics, donc l'alerte
+          # PostgresIndisponible désigne la vraie cause. L'état des bases se lit sur /api/health.
           readinessProbe:
-            httpGet:
-              path: /api/health
+            tcpSocket:
               port: http
             periodSeconds: 10
-            timeoutSeconds: 5
           # Vivante = le serveur accepte les connexions. On ne teste pas les bases ici :
           # une base en panne ne doit pas faire redémarrer l'API en boucle.
           livenessProbe:

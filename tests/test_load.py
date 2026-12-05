@@ -150,6 +150,7 @@ def test_postgres_config_from_env(monkeypatch):
         "postgres", 5433, "urban_mobility", "urban_mobility"
     )
     assert config.password == "secret"
+    assert config.connect_timeout == 10
     assert "secret" not in repr(config)  # le mot de passe n'apparaît pas dans les logs
 
 
@@ -250,6 +251,17 @@ def test_connect_postgres_success(monkeypatch):
 
     assert ld.connect_postgres(ld.PostgresConfig(host="pg", password="pw")) == "conn"
     assert received["host"] == "pg" and received["password"] == "pw"
+    assert received["connect_timeout"] == 10
+
+
+def test_postgres_connect_timeout_from_env(monkeypatch):
+    monkeypatch.setenv("POSTGRES_CONNECT_TIMEOUT", "3")
+    received = {}
+    monkeypatch.setattr(ld.psycopg, "connect", lambda **kw: received.update(kw) or "conn")
+
+    ld.connect_postgres(ld.PostgresConfig.from_env())
+
+    assert received["connect_timeout"] == 3
 
 
 def test_connect_postgres_failure(monkeypatch):

@@ -67,6 +67,9 @@ class PostgresConfig:
     dbname: str = "urban_mobility"
     user: str = "urban_mobility"
     password: str = field(default="", repr=False)
+    # Attente maximale de la connexion (s). L'API la raccourcit (POSTGRES_CONNECT_TIMEOUT=3) :
+    # PostgreSQL en panne doit donner un 503 rapide, pas une requête bloquée 10 s.
+    connect_timeout: int = 10
 
     @classmethod
     def from_env(cls) -> PostgresConfig:
@@ -76,6 +79,7 @@ class PostgresConfig:
             dbname=env_str("POSTGRES_DB", cls.dbname),
             user=env_str("POSTGRES_USER", cls.user),
             password=env_str("POSTGRES_PASSWORD"),
+            connect_timeout=env_int("POSTGRES_CONNECT_TIMEOUT", cls.connect_timeout),
         )
 
 
@@ -175,7 +179,7 @@ def connect_postgres(config: PostgresConfig) -> psycopg.Connection:
             dbname=config.dbname,
             user=config.user,
             password=config.password,
-            connect_timeout=10,
+            connect_timeout=config.connect_timeout,
         )
     except psycopg.Error as exc:
         raise StorageError(f"Connexion PostgreSQL impossible : {exc}") from exc
