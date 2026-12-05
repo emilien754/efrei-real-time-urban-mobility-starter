@@ -1,0 +1,122 @@
+# État du cluster k3s — 05/12/2026 17:30 CET
+
+$ kubectl get nodes -o wide
+NAME          STATUS   ROLES           AGE   VERSION        INTERNAL-IP    EXTERNAL-IP   OS-IMAGE                       KERNEL-VERSION                 CONTAINER-RUNTIME
+servemilien   Ready    control-plane   21d   v1.37.2+k3s1   192.168.1.35   <none>        Debian GNU/Linux 13 (trixie)   6.12.113+deb13-amd64 (amd64)   containerd://2.3.7-k3s1
+
+$ kubectl -n urban-mobility get pods -o wide
+NAME                                  READY   STATUS      RESTARTS       AGE     IP           NODE          NOMINATED NODE   READINESS GATES
+api-78f469f4fb-q222h                  1/1     Running     0              2m55s   10.42.0.55   servemilien   <none>           <none>
+cassandra-0                           1/1     Running     1 (3h3m ago)   27h     10.42.0.6    servemilien   <none>           <none>
+cassandra-1                           1/1     Running     1 (3h3m ago)   23h     10.42.0.10   servemilien   <none>           <none>
+cassandra-2                           1/1     Running     1 (3h3m ago)   20h     10.42.0.15   servemilien   <none>           <none>
+collector-29941420-9z8xs              0/1     Error       0              50m     <none>       servemilien   <none>           <none>
+collector-29941420-tcp4s              0/1     Error       0              50m     <none>       servemilien   <none>           <none>
+collector-29941450-npmg7              0/1     Completed   0              20m     <none>       servemilien   <none>           <none>
+collector-29941460-7hqtk              0/1     Unknown     0              10m     10.42.0.53   servemilien   <none>           <none>
+collector-29941460-b47qn              0/1     Completed   0              7m7s    10.42.0.54   servemilien   <none>           <none>
+collector-29941470-xrtpv              0/1     Completed   0              46s     10.42.0.57   servemilien   <none>           <none>
+dashboard-6847d5dcf5-lmg58            1/1     Running     0              2m55s   10.42.0.56   servemilien   <none>           <none>
+grafana-7c4f655457-js5pg              1/1     Running     2 (177m ago)   22h     10.42.0.17   servemilien   <none>           <none>
+kube-state-metrics-5958b8cfd7-dgh2w   1/1     Running     2 (3h1m ago)   22h     10.42.0.14   servemilien   <none>           <none>
+postgres-0                            1/1     Running     0              44m     10.42.0.44   servemilien   <none>           <none>
+prometheus-0                          1/1     Running     0              39m     10.42.0.46   servemilien   <none>           <none>
+
+$ kubectl -n urban-mobility get deploy,sts,cronjob -o wide
+NAME                                 READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS           IMAGES                                                          SELECTOR
+deployment.apps/api                  1/1     1            1           26h   api                  docker.io/emilienmo/urban-mobility-backend:fda858f              app=api
+deployment.apps/dashboard            1/1     1            1           26h   dashboard            docker.io/emilienmo/urban-mobility-dashboard:fda858f            app=dashboard
+deployment.apps/grafana              1/1     1            1           22h   grafana              docker.io/grafana/grafana-oss:12.4.3                            app=grafana
+deployment.apps/kube-state-metrics   1/1     1            1           22h   kube-state-metrics   registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.20.0   app=kube-state-metrics
+
+NAME                          READY   AGE   CONTAINERS   IMAGES
+statefulset.apps/cassandra    3/3     27h   cassandra    cassandra:5.0
+statefulset.apps/postgres     1/1     27h   postgres     postgres:18-alpine
+statefulset.apps/prometheus   1/1     22h   prometheus   docker.io/prom/prometheus:v3.5.0
+
+NAME                      SCHEDULE       TIMEZONE   SUSPEND   ACTIVE   LAST SCHEDULE   AGE   CONTAINERS   IMAGES                                               SELECTOR
+cronjob.batch/collector   */10 * * * *   Etc/UTC    False     0        46s             26h   collector    docker.io/emilienmo/urban-mobility-backend:fda858f   <none>
+
+$ kubectl -n urban-mobility get svc
+NAME                 TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)          AGE
+api                  ClusterIP   10.43.116.127   <none>        8000/TCP         26h
+cassandra            ClusterIP   None            <none>        9042/TCP         27h
+dashboard            NodePort    10.43.243.65    <none>        8501:30851/TCP   26h
+grafana              NodePort    10.43.170.174   <none>        3000:30852/TCP   22h
+kube-state-metrics   ClusterIP   10.43.185.124   <none>        8080/TCP         22h
+postgres             ClusterIP   10.43.61.254    <none>        5432/TCP         27h
+prometheus           ClusterIP   10.43.84.10     <none>        9090/TCP         22h
+
+$ kubectl -n urban-mobility get endpointslices
+NAME                       ADDRESSTYPE   PORTS   ENDPOINTS                         AGE
+api-mvnbr                  IPv4          8000    10.42.0.55                        26h
+cassandra-8blzz            IPv4          9042    10.42.0.6,10.42.0.10,10.42.0.15   27h
+dashboard-ds8s5            IPv4          8501    10.42.0.56                        26h
+grafana-dnzts              IPv4          3000    10.42.0.17                        22h
+kube-state-metrics-mx4lc   IPv4          8080    10.42.0.14                        22h
+postgres-9vxfs             IPv4          5432    10.42.0.44                        27h
+prometheus-sqnx9           IPv4          9090    10.42.0.46                        22h
+
+$ kubectl -n urban-mobility get pvc
+NAME                STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+data-cassandra-0    Bound    pvc-19284118-7c26-4c06-ac2b-389a1c2411fc   2Gi        RWO            local-path     <unset>                 27h
+data-cassandra-1    Bound    pvc-3eb24054-a370-4b7a-aa8a-0cff52d9e7ab   2Gi        RWO            local-path     <unset>                 27h
+data-cassandra-2    Bound    pvc-d4addcba-072c-43fd-91dc-6e42f3d01779   2Gi        RWO            local-path     <unset>                 27h
+data-postgres-0     Bound    pvc-d5649e21-d097-4ac0-bb51-779e5023ee4a   1Gi        RWO            local-path     <unset>                 27h
+data-prometheus-0   Bound    pvc-554b2392-6015-42dc-8036-c7acff6011f8   1Gi        RWO            local-path     <unset>                 22h
+
+$ kubectl -n urban-mobility get jobs (dernières collectes)
+NAME                 STATUS     COMPLETIONS   DURATION   AGE
+collector-29941420   Failed     0/1           50m        50m
+collector-29941450   Complete   1/1           22s        20m
+collector-29941460   Complete   1/1           3m58s      10m
+collector-29941470   Complete   1/1           13s        46s
+
+$ kubectl -n urban-mobility rollout history deployment/api
+deployment.apps/api 
+REVISION  CHANGE-CAUSE
+4         <none>
+5         <none>
+6         <none>
+7         <none>
+8         <none>
+9         <none>
+
+
+$ kubectl top pods -n urban-mobility
+NAME                                  CPU(cores)   MEMORY(bytes)   
+api-78f469f4fb-q222h                  3m           85Mi            
+cassandra-0                           36m          628Mi           
+cassandra-1                           17m          619Mi           
+cassandra-2                           168m         620Mi           
+dashboard-6847d5dcf5-lmg58            4m           72Mi            
+grafana-7c4f655457-js5pg              6m           119Mi           
+kube-state-metrics-5958b8cfd7-dgh2w   1m           32Mi            
+postgres-0                            2m           23Mi            
+prometheus-0                          1m           43Mi            
+
+$ GET /api/health (via le Service)
+{"status":"ok","postgres":"ok","cassandra":"ok"}
+
+$ GET /api/kpis
+{
+    "total": 4974,
+    "available": 4974,
+    "avg_battery_pct": 53.4,
+    "critical": 442,
+    "low": 1292,
+    "disabled": 0,
+    "reserved": 0,
+    "avg_range_km": 39.19,
+    "last_ingestion": "2026-12-05T16:30:04.603280Z",
+    "weather": {
+        "observed_at": "2026-12-05T16:30:00Z",
+        "temperature_c": 5.5,
+        "humidity_pct": 81.0,
+        "precipitation_mm": 0.0,
+        "wind_kmh": 5.9
+    }
+}
+
+$ GET /api/kpis?battery_max=20 (véhicules critiques)
+{'total': 442, 'avg_battery_pct': 15.2, 'critical': 442}

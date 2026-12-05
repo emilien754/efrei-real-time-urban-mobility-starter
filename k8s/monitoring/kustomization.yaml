@@ -9,6 +9,7 @@ kind: Kustomization
 namespace: urban-mobility
 resources:
   - kube-state-metrics.yaml
+  - prometheus-rbac.yaml
   - prometheus.yaml
   - grafana.yaml
 configMapGenerator:

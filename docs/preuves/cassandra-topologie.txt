@@ -1,0 +1,57 @@
+# Topologie Cassandra — 05/12/2026 17:31 CET
+
+$ nodetool status urban_mobility
+Datacenter: datacenter1
+=======================
+Status=Up/Down
+|/ State=Normal/Leaving/Joining/Moving
+--  Address     Load       Tokens  Owns (effective)  Host ID                               Rack 
+UN  10.42.0.10  24.87 MiB  16      100.0%            53cdfe43-2966-442f-8b0b-7482e5a59b08  rack1
+UN  10.42.0.15  24.05 MiB  16      100.0%            46f093b5-8930-44b7-a980-768dc3662652  rack1
+UN  10.42.0.6   24.02 MiB  16      100.0%            f3025b7c-9a84-4c07-b485-b81b966b1dfe  rack1
+
+
+$ nodetool describecluster
+Cluster Information:
+	Name: urban-mobility
+	Snitch: org.apache.cassandra.locator.SimpleSnitch
+	DynamicEndPointSnitch: enabled
+	Partitioner: org.apache.cassandra.dht.Murmur3Partitioner
+	Schema versions:
+		6155e9cb-56bf-3606-86c9-b364359868a4: [10.42.0.6, 10.42.0.10, 10.42.0.15]
+
+Stats for all nodes:
+	Live: 3
+	Joining: 0
+	Moving: 0
+	Leaving: 0
+	Unreachable: 0
+
+Data Centers: 
+	datacenter1 #Nodes: 3 #Down: 0
+
+Database versions:
+	5.0.9: [10.42.0.6:7000, 10.42.0.10:7000, 10.42.0.15:7000]
+
+$ cqlsh -e "DESCRIBE KEYSPACE urban_mobility" (début)
+CREATE KEYSPACE urban_mobility WITH replication = {'class': 'SimpleStrategy', 'replication_factor': '3'}  AND durable_writes = true;
+CREATE TABLE urban_mobility.vehicle_history (
+    PRIMARY KEY (vehicle_id, snapshot_at)
+    AND default_time_to_live = 604800
+CREATE TABLE urban_mobility.vehicle_snapshots (
+    PRIMARY KEY (snapshot_hour, snapshot_at, vehicle_id)
+    AND default_time_to_live = 604800
+
+$ nodetool getendpoints urban_mobility vehicle_history <un vehicle_id>
+10.42.0.10
+10.42.0.15
+10.42.0.6
+
+$ cqlsh -e "CONSISTENCY QUORUM; SELECT count(*) FROM urban_mobility.vehicle_history WHERE vehicle_id=<id>"
+Consistency level set to QUORUM.
+
+ count
+-------
+     3
+
+(1 rows)

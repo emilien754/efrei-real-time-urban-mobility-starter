@@ -35,7 +35,10 @@ spec:
       labels:
         app: prometheus
     spec:
-      automountServiceAccountToken: false
+      # Jeton du compte « prometheus » (prometheus-rbac.yaml) : il ne sert qu'à lire les
+      # métriques cAdvisor du kubelet (droit nodes/metrics, rien d'autre).
+      serviceAccountName: prometheus
+      automountServiceAccountToken: true
       securityContext:
         runAsNonRoot: true
         runAsUser: 65534

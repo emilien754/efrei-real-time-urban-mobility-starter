@@ -108,6 +108,29 @@ groups:
           summary: "Le pod {{ $labels.pod }} a redémarré plus de 3 fois en 30 minutes"
           description: "Voir : kubectl -n urban-mobility logs {{ $labels.pod }} --previous"
 
+  - name: ressources
+    rules:
+      - alert: MemoireProcheDeLaLimite
+        # Mémoire utilisée (cAdvisor) rapportée à la limite du conteneur (kube-state-metrics).
+        # Au-delà de la limite, le noyau tue le conteneur (OOMKilled).
+        expr: |
+          max by (pod, container) (container_memory_working_set_bytes)
+            / max by (pod, container) (kube_pod_container_resource_limits{resource="memory"}) > 0.9
+        for: 10m
+        labels:
+          severity: avertissement
+        annotations:
+          summary: "{{ $labels.pod }} utilise {{ $value | humanizePercentage }} de sa limite mémoire"
+          description: "Risque d'arrêt par manque de mémoire : augmenter la limite ou réduire la consommation."
+
+      - alert: ConteneurTueParManqueDeMemoire
+        expr: increase(container_oom_events_total[15m]) > 0
+        labels:
+          severity: critique
+        annotations:
+          summary: "Un conteneur de {{ $labels.pod }} a été tué par manque de mémoire (OOM)"
+          description: "Voir : kubectl -n urban-mobility describe pod {{ $labels.pod }}"
+
   - name: ci-cd
     rules:
       - alert: BuildJenkinsEnEchec
@@ -131,7 +154,7 @@ groups:
   - name: supervision
     rules:
       - alert: CibleSupervisionAbsente
-        expr: up{job=~"prometheus|kube-state-metrics"} == 0
+        expr: up{job=~"prometheus|kube-state-metrics|cadvisor"} == 0
         for: 5m
         labels:
           severity: avertissement

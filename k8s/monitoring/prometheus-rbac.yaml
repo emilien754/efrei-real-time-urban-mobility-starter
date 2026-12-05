@@ -1,0 +1,34 @@
+# Compte de Prometheus, pour un seul usage : lire les métriques de conteneurs (cAdvisor)
+# exposées par le kubelet du nœud (CPU et mémoire réellement utilisés par chaque pod).
+#
+# Le droit « nodes/metrics » ne donne accès qu'aux pages /metrics du kubelet : ni exec dans
+# les pods, ni logs, ni Secrets (contrairement à « nodes/proxy », qu'on évite). C'est un
+# ClusterRole car les nœuds n'appartiennent à aucun namespace ; Prometheus ne garde ensuite
+# que les conteneurs du namespace urban-mobility (voir prometheus/prometheus.yml).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: prometheus
+  namespace: urban-mobility
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: urban-mobility-prometheus
+rules:
+  - apiGroups: [""]
+    resources: [nodes/metrics]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: urban-mobility-prometheus
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: urban-mobility-prometheus
+subjects:
+  - kind: ServiceAccount
+    name: prometheus
+    namespace: urban-mobility

@@ -1,0 +1,736 @@
+Started by an SCM change
+Obtained Jenkinsfile from git https://github.com/emilien754/efrei-real-time-urban-mobility-starter.git
+[Pipeline] Start of Pipeline
+[Pipeline] node
+Running on Jenkins in /var/jenkins_home/workspace/urban-mobility
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (Declarative: Checkout SCM)
+[Pipeline] checkout
+Selected Git installation does not exist. Using Default
+The recommended git tool is: NONE
+No credentials specified
+ > git rev-parse --resolve-git-dir /var/jenkins_home/workspace/urban-mobility/.git # timeout=10
+Fetching changes from the remote Git repository
+ > git config remote.origin.url https://github.com/emilien754/efrei-real-time-urban-mobility-starter.git # timeout=10
+Fetching upstream changes from https://github.com/emilien754/efrei-real-time-urban-mobility-starter.git
+ > git --version # timeout=10
+ > git --version # 'git version 2.47.3'
+ > git fetch --tags --force --progress -- https://github.com/emilien754/efrei-real-time-urban-mobility-starter.git +refs/heads/*:refs/remotes/origin/* # timeout=10
+ > git rev-parse refs/remotes/origin/dev^{commit} # timeout=10
+Checking out Revision fda858f554e8e3b8b2e6407c2fb4511f8666a3fb (refs/remotes/origin/dev)
+ > git config core.sparsecheckout # timeout=10
+ > git checkout -f fda858f554e8e3b8b2e6407c2fb4511f8666a3fb # timeout=10
+Commit message: "Documentation finale : README du projet, README des dossiers, tag des images à jour"
+ > git rev-list --no-walk 756dfadff85bfe60b9f6619687e16f83f96bf150 # timeout=10
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] withEnv
+[Pipeline] {
+[Pipeline] withEnv
+[Pipeline] {
+[Pipeline] timestamps
+[Pipeline] {
+[Pipeline] timeout
+[2026-12-05T16:18:13.665Z] Timeout set to expire in 30 min
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (Checkout)
+[Pipeline] checkout
+[2026-12-05T16:18:14.479Z] Selected Git installation does not exist. Using Default
+[2026-12-05T16:18:14.479Z] The recommended git tool is: NONE
+[2026-12-05T16:18:14.479Z] No credentials specified
+[2026-12-05T16:18:14.480Z]  > git rev-parse --resolve-git-dir /var/jenkins_home/workspace/urban-mobility/.git # timeout=10
+[2026-12-05T16:18:14.485Z] Fetching changes from the remote Git repository
+[2026-12-05T16:18:14.487Z]  > git config remote.origin.url https://github.com/emilien754/efrei-real-time-urban-mobility-starter.git # timeout=10
+[2026-12-05T16:18:14.493Z] Fetching upstream changes from https://github.com/emilien754/efrei-real-time-urban-mobility-starter.git
+[2026-12-05T16:18:14.493Z]  > git --version # timeout=10
+[2026-12-05T16:18:14.499Z]  > git --version # 'git version 2.47.3'
+[2026-12-05T16:18:14.499Z]  > git fetch --tags --force --progress -- https://github.com/emilien754/efrei-real-time-urban-mobility-starter.git +refs/heads/*:refs/remotes/origin/* # timeout=10
+[2026-12-05T16:18:14.892Z]  > git rev-parse refs/remotes/origin/dev^{commit} # timeout=10
+[2026-12-05T16:18:14.899Z] Checking out Revision fda858f554e8e3b8b2e6407c2fb4511f8666a3fb (refs/remotes/origin/dev)
+[2026-12-05T16:18:14.899Z]  > git config core.sparsecheckout # timeout=10
+[2026-12-05T16:18:14.906Z]  > git checkout -f fda858f554e8e3b8b2e6407c2fb4511f8666a3fb # timeout=10
+[2026-12-05T16:18:14.920Z] Commit message: "Documentation finale : README du projet, README des dossiers, tag des images à jour"
+[Pipeline] script
+[Pipeline] {
+[Pipeline] sh
+[2026-12-05T16:18:15.780Z] + git rev-parse --short HEAD
+[Pipeline] }
+[Pipeline] // script
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Préparation)
+[Pipeline] sh
+[2026-12-05T16:18:17.373Z] + uv venv --python 3.12 --allow-existing .venv
+[2026-12-05T16:18:18.716Z] Using CPython 3.12.16
+[2026-12-05T16:18:18.716Z] Creating virtual environment at: .venv
+[2026-12-05T16:18:18.716Z] + uv pip install -p .venv -q -r requirements.txt pysonar
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Tests)
+[Pipeline] sh
+[2026-12-05T16:18:21.348Z] + .venv/bin/python -m pytest -q --junitxml=reports/junit.xml --cov --cov-report=xml:coverage.xml --cov-report=term
+[2026-12-05T16:18:34.696Z] ........................................................................ [ 28%]
+[2026-12-05T16:18:45.712Z] ........................................................................ [ 56%]
+[2026-12-05T16:18:45.962Z] ........................................................................ [ 84%]
+[2026-12-05T16:18:46.763Z] .......................................                                  [100%]
+[2026-12-05T16:18:46.763Z] - generated xml file: /var/jenkins_home/workspace/urban-mobility/reports/junit.xml -
+[2026-12-05T16:18:46.763Z] ================================ tests coverage ================================
+[2026-12-05T16:18:46.763Z] _______________ coverage: platform linux, python 3.12.16-final-0 _______________
+[2026-12-05T16:18:46.763Z] 
+[2026-12-05T16:18:46.763Z] Name                         Stmts   Miss  Cover
+[2026-12-05T16:18:46.763Z] ------------------------------------------------
+[2026-12-05T16:18:46.763Z] backend/__init__.py              0      0   100%
+[2026-12-05T16:18:46.763Z] backend/app/__init__.py          0      0   100%
+[2026-12-05T16:18:46.763Z] backend/app/filters.py          32      0   100%
+[2026-12-05T16:18:46.763Z] backend/app/main.py             99      0   100%
+[2026-12-05T16:18:46.763Z] backend/app/metrics.py          62      0   100%
+[2026-12-05T16:18:46.763Z] backend/app/repository.py      124      0   100%
+[2026-12-05T16:18:46.763Z] backend/app/schemas.py          80      0   100%
+[2026-12-05T16:18:46.763Z] data_pipeline/__init__.py        0      0   100%
+[2026-12-05T16:18:46.763Z] data_pipeline/config.py         28      0   100%
+[2026-12-05T16:18:46.763Z] data_pipeline/extract.py        48      0   100%
+[2026-12-05T16:18:46.763Z] data_pipeline/load.py          147      0   100%
+[2026-12-05T16:18:46.763Z] data_pipeline/run.py            85      0   100%
+[2026-12-05T16:18:46.763Z] data_pipeline/transform.py     143      0   100%
+[2026-12-05T16:18:46.763Z] frontend/__init__.py             0      0   100%
+[2026-12-05T16:18:46.763Z] frontend/api_client.py          54      0   100%
+[2026-12-05T16:18:46.763Z] frontend/app.py                118      0   100%
+[2026-12-05T16:18:46.763Z] frontend/charts.py              72      0   100%
+[2026-12-05T16:18:46.763Z] ------------------------------------------------
+[2026-12-05T16:18:46.763Z] TOTAL                         1092      0   100%
+[2026-12-05T16:18:46.763Z] Coverage XML written to file coverage.xml
+[2026-12-05T16:18:46.763Z] 255 passed in 23.36s
+Post stage
+[Pipeline] junit
+[2026-12-05T16:18:47.899Z] Recording test results
+[2026-12-05T16:18:48.157Z] [Checks API] No suitable checks publisher found.
+[Pipeline] archiveArtifacts
+[2026-12-05T16:18:48.427Z] Archiving artifacts
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Analyse SonarQube)
+[Pipeline] withCredentials
+[2026-12-05T16:18:49.749Z] Masking supported pattern matches of $SONAR_TOKEN
+[Pipeline] {
+[Pipeline] sh
+[2026-12-05T16:18:50.382Z] + .venv/bin/pysonar --sonar-branch-name dev --sonar-project-version fda858f --skip-jre-provisioning
+[2026-12-05T16:18:50.633Z] INFO: Starting Pysonar 1.11.0.6012, the Sonar scanner CLI for Python
+[2026-12-05T16:18:50.633Z] INFO: Enhance your workflow: Pair pysonar with SonarQube Server per your license or SonarQube Cloud for deeper analysis, and try SonarQube-IDE in your favourite IDE.
+[2026-12-05T16:18:53.116Z] INFO: Starting the analysis...
+[2026-12-05T16:18:54.027Z] INFO: Starting SonarScanner Engine...
+[2026-12-05T16:18:54.027Z] INFO: Java 21.0.13.1 Eclipse Adoptium (64-bit)
+[2026-12-05T16:18:54.578Z] INFO: Load global settings
+[2026-12-05T16:18:55.129Z] INFO: Load global settings (done) | time=597ms
+[2026-12-05T16:18:55.129Z] INFO: Server id: 1BD809FA-AWHW8ct9-T_TB3XqouNu
+[2026-12-05T16:18:55.129Z] INFO: Found an active CI vendor: 'Jenkins'
+[2026-12-05T16:18:55.682Z] INFO: Loading required plugins
+[2026-12-05T16:18:55.682Z] INFO: Load plugins index
+[2026-12-05T16:18:55.682Z] INFO: Load plugins index (done) | time=107ms
+[2026-12-05T16:18:55.933Z] INFO: Load/download plugins
+[2026-12-05T16:18:55.933Z] INFO: Load/download plugins (done) | time=119ms
+[2026-12-05T16:18:56.183Z] INFO: Loaded core extensions: architecture, cbom, sca, a3s
+[2026-12-05T16:18:56.734Z] INFO: Load project settings for component key: 'emilien754_efrei-real-time-urban-mobility-starter'
+[2026-12-05T16:18:56.734Z] INFO: Load project settings for component key: 'emilien754_efrei-real-time-urban-mobility-starter' (done) | time=141ms
+[2026-12-05T16:18:56.984Z] INFO: Process project properties
+[2026-12-05T16:18:57.535Z] INFO: Project key: emilien754_efrei-real-time-urban-mobility-starter
+[2026-12-05T16:18:57.535Z] INFO: Base dir: /var/jenkins_home/workspace/urban-mobility
+[2026-12-05T16:18:57.535Z] INFO: Working dir: /var/jenkins_home/workspace/urban-mobility/.scannerwork
+[2026-12-05T16:18:57.535Z] INFO: Check ALM binding of project 'emilien754_efrei-real-time-urban-mobility-starter'
+[2026-12-05T16:18:57.535Z] INFO: Detected project binding: BOUND
+[2026-12-05T16:18:57.535Z] INFO: Check ALM binding of project 'emilien754_efrei-real-time-urban-mobility-starter' (done) | time=90ms
+[2026-12-05T16:18:57.535Z] INFO: Load branch configuration
+[2026-12-05T16:18:57.535Z] INFO: Load branch configuration (done) | time=1ms
+[2026-12-05T16:18:57.535Z] INFO: Create analysis
+[2026-12-05T16:18:57.785Z] INFO: Branch name: dev, type: long
+[2026-12-05T16:18:57.785Z] INFO: Create analysis (done) | time=266ms
+[2026-12-05T16:18:58.696Z] INFO: Load quality profiles
+[2026-12-05T16:18:58.696Z] INFO: Load quality profiles (done) | time=213ms
+[2026-12-05T16:18:58.696Z] INFO: Load active rules
+[2026-12-05T16:18:59.247Z] INFO: Load active rules (done) | time=434ms
+[2026-12-05T16:18:59.247Z] INFO: Organization key: emilien754
+[2026-12-05T16:18:59.247Z] INFO: Preprocessing files...
+[2026-12-05T16:18:59.498Z] INFO: 7 languages detected in 76 preprocessed files (done) | time=145ms
+[2026-12-05T16:18:59.498Z] INFO: 1 file ignored because of inclusion/exclusion patterns
+[2026-12-05T16:18:59.498Z] INFO: 7 directories skipped because of exclusion patterns (content not counted)
+[2026-12-05T16:18:59.498Z] INFO: 132 files ignored because of scm ignore settings
+[2026-12-05T16:18:59.498Z] INFO: Update analysis
+[2026-12-05T16:18:59.748Z] INFO: Update analysis (done) | time=201ms
+[2026-12-05T16:18:59.748Z] INFO: Loading plugins for detected languages
+[2026-12-05T16:18:59.748Z] INFO: Load/download plugins
+[2026-12-05T16:19:01.091Z] INFO: Load/download plugins (done) | time=1294ms
+[2026-12-05T16:19:02.435Z] INFO: Load project repositories
+[2026-12-05T16:19:02.435Z] INFO: Load project repositories (done) | time=198ms
+[2026-12-05T16:19:02.435Z] INFO: Indexing files...
+[2026-12-05T16:19:02.435Z] INFO: Project configuration:
+[2026-12-05T16:19:02.435Z] INFO:   Excluded sources: starter/**, tests/**, docs/**, data/**, monitoring/**, .venv/**, reports/**, coverage.xml, **/build-wrapper-dump.json
+[2026-12-05T16:19:02.435Z] INFO:   Excluded sources for coverage: tests/*, starter/*, .venv/*
+[2026-12-05T16:19:02.435Z] INFO: 76 files indexed (done) | time=48ms
+[2026-12-05T16:19:02.435Z] INFO: Quality profile for docker: Sonar way core
+[2026-12-05T16:19:02.435Z] INFO: Quality profile for groovy: Sonar way core
+[2026-12-05T16:19:02.435Z] INFO: Quality profile for json: Sonar way core
+[2026-12-05T16:19:02.435Z] INFO: Quality profile for plsql: Sonar way core
+[2026-12-05T16:19:02.435Z] INFO: Quality profile for py: Sonar way core
+[2026-12-05T16:19:02.435Z] INFO: Quality profile for shell: Sonar way core
+[2026-12-05T16:19:02.435Z] INFO: Quality profile for yaml: Sonar way core
+[2026-12-05T16:19:04.299Z] INFO: ------------- Run sensors on module Real-Time Urban Mobility Intelligence
+[2026-12-05T16:19:05.210Z] INFO: Load metrics repository
+[2026-12-05T16:19:05.210Z] INFO: Load metrics repository (done) | time=84ms
+[2026-12-05T16:19:05.210Z] INFO: Sensor cache enabled
+[2026-12-05T16:19:05.210Z] INFO: Load sensor cache
+[2026-12-05T16:19:05.760Z] INFO: Load sensor cache (921 KB) | time=585ms
+[2026-12-05T16:19:07.621Z] INFO: Sensor IaC YAML File Type Classification Sensor [iac]
+[2026-12-05T16:19:07.872Z] INFO: Sensor IaC YAML File Type Classification Sensor [iac] (done) | time=71ms
+[2026-12-05T16:19:07.872Z] INFO: Sensor Python Sensor [python]
+[2026-12-05T16:19:08.783Z] INFO: Starting global symbols computation
+[2026-12-05T16:19:08.783Z] INFO: 28 source files to be analyzed
+[2026-12-05T16:19:10.132Z] INFO: 28/28 source files have been analyzed
+[2026-12-05T16:19:10.132Z] INFO: Finished step global symbols computation in 1523ms
+[2026-12-05T16:19:10.132Z] INFO: Starting rules execution
+[2026-12-05T16:19:10.132Z] INFO: 28 source files to be analyzed
+[2026-12-05T16:19:23.987Z] INFO: 28/28 files analyzed, current files: none
+[2026-12-05T16:19:36.881Z] INFO: 28/28 files analyzed, current files: none
+[2026-12-05T16:19:51.643Z] INFO: 28/28 files analyzed, current files: none
+[2026-12-05T16:19:59.667Z] INFO: 28/28 files analyzed, current files: none
+[2026-12-05T16:20:09.542Z] INFO: 28/28 files analyzed, current files: none
+[2026-12-05T16:20:27.502Z] INFO: 28/28 files analyzed, current files: none
+[2026-12-05T16:20:29.364Z] INFO: 28/28 source files have been analyzed
+[2026-12-05T16:20:29.364Z] INFO: Finished step rules execution in 78767ms
+[2026-12-05T16:20:29.364Z] INFO: The Python analyzer was able to leverage cached data from previous analyses for 0 out of 28 files. These files were not parsed.
+[2026-12-05T16:20:29.364Z] INFO: Sensor Python Sensor [python] (done) | time=81216ms
+[2026-12-05T16:20:29.364Z] INFO: Sensor Cobertura Sensor for Python coverage [python]
+[2026-12-05T16:20:29.364Z] INFO: Python test coverage
+[2026-12-05T16:20:29.364Z] INFO: Parsing report '/var/jenkins_home/workspace/urban-mobility/coverage.xml'
+[2026-12-05T16:20:32.592Z] INFO: Sensor Cobertura Sensor for Python coverage [python] (done) | time=3453ms
+[2026-12-05T16:20:32.592Z] INFO: Sensor PythonXUnitSensor [python]
+[2026-12-05T16:20:32.592Z] INFO: Processing report '/var/jenkins_home/workspace/urban-mobility/reports/junit.xml'
+[2026-12-05T16:20:32.843Z] INFO: Sensor PythonXUnitSensor [python] (done) | time=374ms
+[2026-12-05T16:20:32.843Z] INFO: Sensor Python Dependency Sensor [python]
+[2026-12-05T16:20:33.093Z] INFO: Sensor Python Dependency Sensor [python] (done) | time=350ms
+[2026-12-05T16:20:33.093Z] INFO: Sensor JaCoCo XML Report Importer [jacoco]
+[2026-12-05T16:20:33.093Z] INFO: 'sonar.coverage.jacoco.xmlReportPaths' is not defined. Using default locations: target/site/jacoco/jacoco.xml,target/site/jacoco-it/jacoco.xml,build/reports/jacoco/test/jacocoTestReport.xml
+[2026-12-05T16:20:33.093Z] INFO: No report imported, no coverage information will be imported by JaCoCo XML Report Importer
+[2026-12-05T16:20:33.093Z] INFO: Sensor JaCoCo XML Report Importer [jacoco] (done) | time=3ms
+[2026-12-05T16:20:33.093Z] INFO: Sensor IaC CloudFormation Sensor [iac]
+[2026-12-05T16:20:33.093Z] INFO: There are no files to be analyzed for the CloudFormation language
+[2026-12-05T16:20:33.093Z] INFO: Sensor IaC CloudFormation Sensor [iac] (done) | time=0ms
+[2026-12-05T16:20:33.093Z] INFO: Sensor IaC cfn-lint report Sensor [iac]
+[2026-12-05T16:20:33.093Z] INFO: Sensor IaC cfn-lint report Sensor [iac] (done) | time=0ms
+[2026-12-05T16:20:33.093Z] INFO: Sensor IaC Kustomization Sensor [iac]
+[2026-12-05T16:20:35.576Z] INFO: Sensor IaC Kustomization Sensor [iac] (done) | time=2422ms
+[2026-12-05T16:20:35.576Z] INFO: Sensor IaC hadolint report Sensor [iac]
+[2026-12-05T16:20:35.576Z] INFO: Sensor IaC hadolint report Sensor [iac] (done) | time=0ms
+[2026-12-05T16:20:35.576Z] INFO: Sensor IaC Azure Resource Manager Sensor [iac]
+[2026-12-05T16:20:35.576Z] INFO: There are no files to be analyzed for the Azure Resource Manager language
+[2026-12-05T16:20:35.576Z] INFO: Sensor IaC Azure Resource Manager Sensor [iac] (done) | time=0ms
+[2026-12-05T16:20:35.576Z] INFO: Sensor Java Config Sensor [iac]
+[2026-12-05T16:20:35.576Z] INFO: There are no files to be analyzed for the Java language
+[2026-12-05T16:20:35.576Z] INFO: Sensor Java Config Sensor [iac] (done) | time=0ms
+[2026-12-05T16:20:35.576Z] INFO: Sensor IaC Docker Sensor [iac]
+[2026-12-05T16:20:38.804Z] INFO: 3 source files to be analyzed
+[2026-12-05T16:20:42.032Z] INFO: 3/3 source files have been analyzed
+[2026-12-05T16:20:42.032Z] INFO: Sensor IaC Docker Sensor [iac] (done) | time=5943ms
+[2026-12-05T16:20:42.032Z] INFO: Sensor IaC Ansible Sensor [iac]
+[2026-12-05T16:20:42.032Z] INFO: There are no files to be analyzed for the Ansible language
+[2026-12-05T16:20:42.032Z] INFO: Sensor IaC Ansible Sensor [iac] (done) | time=0ms
+[2026-12-05T16:20:42.032Z] INFO: Sensor IaC ansible-lint report Sensor [iac]
+[2026-12-05T16:20:42.032Z] INFO: Sensor IaC ansible-lint report Sensor [iac] (done) | time=0ms
+[2026-12-05T16:20:42.032Z] INFO: Sensor IaC spectral report Sensor [iac]
+[2026-12-05T16:20:42.032Z] INFO: Sensor IaC spectral report Sensor [iac] (done) | time=0ms
+[2026-12-05T16:20:42.032Z] INFO: Sensor IaC GitHub Actions Sensor [iac]
+[2026-12-05T16:20:42.032Z] INFO: There are no files to be analyzed for the GitHub Actions language
+[2026-12-05T16:20:42.032Z] INFO: Sensor IaC GitHub Actions Sensor [iac] (done) | time=1ms
+[2026-12-05T16:20:42.032Z] INFO: Sensor IaC actionlint report Sensor [iac]
+[2026-12-05T16:20:42.032Z] INFO: Sensor IaC actionlint report Sensor [iac] (done) | time=0ms
+[2026-12-05T16:20:42.032Z] INFO: Sensor IaC Azure Pipelines Sensor [iac]
+[2026-12-05T16:20:42.032Z] INFO: There are no files to be analyzed for the Azure Pipelines language
+[2026-12-05T16:20:42.032Z] INFO: Sensor IaC Azure Pipelines Sensor [iac] (done) | time=0ms
+[2026-12-05T16:20:42.032Z] INFO: Sensor IaC Shell Sensor [iac]
+[2026-12-05T16:20:42.032Z] INFO: 2 source files to be analyzed
+[2026-12-05T16:20:42.943Z] INFO: 2/2 source files have been analyzed
+[2026-12-05T16:20:42.943Z] INFO: Sensor IaC Shell Sensor [iac] (done) | time=1500ms
+[2026-12-05T16:20:42.943Z] INFO: Sensor PL/SQL Sensor [plsql]
+[2026-12-05T16:20:44.805Z] WARNING: The Data Dictionary is not configured for the PLSQL analyzer, which prevents rule(s) S3641, S3921, S3651, S3618 from raising issues. See https://docs.sonarcloud.io/advanced-setup/languages/pl-sql/
+[2026-12-05T16:20:44.805Z] INFO: 1 source files to be analyzed
+[2026-12-05T16:20:45.055Z] INFO: 1/1 source files have been analyzed
+[2026-12-05T16:20:45.055Z] INFO: Sensor PL/SQL Sensor [plsql] (done) | time=1948ms
+[2026-12-05T16:20:45.055Z] INFO: Sensor Scan Manifest Module Properties Collector [commona3scontextcollector]
+[2026-12-05T16:20:45.969Z] INFO: Sensor Scan Manifest Module Properties Collector [commona3scontextcollector] (done) | time=1015ms
+[2026-12-05T16:20:45.969Z] INFO: Sensor PythonModuleSecuritySensor [securitypythonfrontend]
+[2026-12-05T16:20:45.969Z] INFO: Sensor PythonModuleSecuritySensor [securitypythonfrontend] (done) | time=0ms
+[2026-12-05T16:20:45.969Z] INFO: Sensor Python HTML templates processing [securitypythonfrontend]
+[2026-12-05T16:20:45.969Z] INFO: HTML files are not indexed : you may want to add them in the scanned files of this project to detect Python XSS vulnerabilities
+[2026-12-05T16:20:45.970Z] INFO: Sensor Python HTML templates processing [securitypythonfrontend] (done) | time=20ms
+[2026-12-05T16:20:45.970Z] INFO: Sensor IaC Kubernetes Sensor [iac]
+[2026-12-05T16:20:50.092Z] INFO: 11 source files to be parsed
+[2026-12-05T16:20:50.092Z] INFO: 11/11 source files have been parsed
+[2026-12-05T16:20:50.092Z] INFO: 11 source files to be analyzed
+[2026-12-05T16:20:50.092Z] INFO: 11/11 source files have been analyzed
+[2026-12-05T16:20:50.092Z] INFO: 11 source files to be checked
+[2026-12-05T16:20:50.092Z] INFO: 11/11 source files have been checked
+[2026-12-05T16:20:50.092Z] INFO: Sensor IaC Kubernetes Sensor [iac] (done) | time=3922ms
+[2026-12-05T16:20:50.092Z] INFO: Sensor IaC YAML Sensor [iac]
+[2026-12-05T16:20:50.092Z] INFO: Sensor for language "YAML" is disabled by a feature flag. You can enable it by setting "sonar.featureflag.cloud-security-enable-generic-yaml-and-json-analyzer" to true.
+[2026-12-05T16:20:50.092Z] INFO: Sensor IaC YAML Sensor [iac] (done) | time=0ms
+[2026-12-05T16:20:50.092Z] INFO: Sensor IaC JSON Sensor [iac]
+[2026-12-05T16:20:50.092Z] INFO: Sensor for language "JSON" is disabled by a feature flag. You can enable it by setting "sonar.featureflag.cloud-security-enable-generic-yaml-and-json-analyzer" to true.
+[2026-12-05T16:20:50.092Z] INFO: Sensor IaC JSON Sensor [iac] (done) | time=0ms
+[2026-12-05T16:20:50.092Z] INFO: Sensor Serverless configuration file sensor [security]
+[2026-12-05T16:20:50.092Z] INFO: 0 Serverless function entries were found in the project
+[2026-12-05T16:20:50.092Z] INFO: 0 Serverless function handlers were kept as entrypoints
+[2026-12-05T16:20:50.092Z] INFO: Sensor Serverless configuration file sensor [security] (done) | time=1ms
+[2026-12-05T16:20:50.092Z] INFO: Sensor AWS SAM template file sensor [security]
+[2026-12-05T16:20:50.092Z] INFO: Sensor AWS SAM template file sensor [security] (done) | time=8ms
+[2026-12-05T16:20:50.092Z] INFO: Sensor javabugs [dbd]
+[2026-12-05T16:20:51.435Z] INFO: No IR files have been included for analysis.
+[2026-12-05T16:20:51.435Z] INFO: Sensor javabugs [dbd] (done) | time=1287ms
+[2026-12-05T16:20:51.435Z] INFO: Sensor pythonbugs [dbd]
+[2026-12-05T16:20:57.916Z] INFO: Analyzing 108/131 functions to detect bugs.
+[2026-12-05T16:21:24.318Z] INFO: Sensor pythonbugs [dbd] (done) | time=30840ms
+[2026-12-05T16:21:24.318Z] INFO: Sensor EnterpriseTextAndSecretsSensor [textenterprise]
+[2026-12-05T16:21:24.318Z] INFO: Available processors: 4
+[2026-12-05T16:21:24.318Z] INFO: Using 4 threads for analysis.
+[2026-12-05T16:21:32.436Z] INFO: The following rules are activated in the quality profile but will not raise any issue, because they are being rolled out progressively: secrets:S8135, secrets:S8136. You can enable it by setting: sonar.featureflag.cloud-security-enable-secrets-S8135, sonar.featureflag.cloud-security-enable-secrets-S8136 to true.
+[2026-12-05T16:21:32.436Z] INFO: Start fetching files for the text and secrets analysis
+[2026-12-05T16:21:33.347Z] INFO: Using Git CLI to retrieve dirty files
+[2026-12-05T16:21:34.258Z] INFO: Retrieving language associated files and files included via "sonar.text.inclusions" that are tracked by git
+[2026-12-05T16:21:34.258Z] INFO: Starting the text and secrets analysis
+[2026-12-05T16:21:34.258Z] INFO: 61 source files to be analyzed for the text and secrets analysis
+[2026-12-05T16:21:35.601Z] INFO: 61/61 source files have been analyzed for the text and secrets analysis
+[2026-12-05T16:21:35.601Z] INFO: Start fetching files for the binary file analysis
+[2026-12-05T16:21:35.601Z] INFO: There are no files to be analyzed for the binary file analysis
+[2026-12-05T16:21:35.601Z] INFO: Sensor EnterpriseTextAndSecretsSensor [textenterprise] (done) | time=13367ms
+[2026-12-05T16:21:35.601Z] INFO: Sensor DBD End of Execution [dbd]
+[2026-12-05T16:21:35.601Z] INFO: Sensor DBD End of Execution [dbd] (done) | time=0ms
+[2026-12-05T16:21:35.601Z] INFO: Sensor PythonSecuritySensor [security]
+[2026-12-05T16:21:36.152Z] INFO: 32 taint analysis rules enabled.
+[2026-12-05T16:21:42.633Z] INFO: Analyzing 9623 UCFGs to detect vulnerabilities.
+[2026-12-05T16:21:49.114Z] INFO: All rules entry points : 8
+[2026-12-05T16:21:49.114Z] INFO: Retained UCFGs : 72
+[2026-12-05T16:21:49.114Z] INFO: 0 / 72 UCFGs simulated, memory usage: 679 MB
+[2026-12-05T16:21:50.025Z] INFO: 53 / 72 UCFGs simulated, memory usage: 692 MB
+[2026-12-05T16:21:50.276Z] INFO: python security sensor: Begin: 2026-12-05T16:21:35.721019550Z, End: 2026-12-05T16:21:50.162014291Z, Duration: 00:00:14.440
+[2026-12-05T16:21:50.276Z]   Resolve files to analyze: Begin: 2026-12-05T16:21:36.088872208Z, End: 2026-12-05T16:21:36.131113440Z, Duration: 00:00:00.042
+[2026-12-05T16:21:50.276Z]   Load type hierarchy and UCFGs: Begin: 2026-12-05T16:21:36.131333617Z, End: 2026-12-05T16:21:41.789485119Z, Duration: 00:00:05.658
+[2026-12-05T16:21:50.276Z]     Load type hierarchy: Begin: 2026-12-05T16:21:36.131343933Z, End: 2026-12-05T16:21:38.681445091Z, Duration: 00:00:02.550
+[2026-12-05T16:21:50.276Z]     Load UCFGs: Begin: 2026-12-05T16:21:38.681523978Z, End: 2026-12-05T16:21:41.789412935Z, Duration: 00:00:03.107
+[2026-12-05T16:21:50.276Z]   Check cache: Begin: 2026-12-05T16:21:41.789597904Z, End: 2026-12-05T16:21:41.790228417Z, Duration: 00:00:00.000
+[2026-12-05T16:21:50.276Z]     Load cache: Begin: 2026-12-05T16:21:41.789948411Z, End: 2026-12-05T16:21:41.789967815Z, Duration: 00:00:00.000
+[2026-12-05T16:21:50.276Z]   Create runtime call graph: Begin: 2026-12-05T16:21:41.790267999Z, End: 2026-12-05T16:21:42.515011762Z, Duration: 00:00:00.724
+[2026-12-05T16:21:50.276Z]     Variable Type Analysis #1: Begin: 2026-12-05T16:21:42.153273704Z, End: 2026-12-05T16:21:42.402857585Z, Duration: 00:00:00.249
+[2026-12-05T16:21:50.276Z]       Create runtime type propagation graph: Begin: 2026-12-05T16:21:42.183830028Z, End: 2026-12-05T16:21:42.286098774Z, Duration: 00:00:00.102
+[2026-12-05T16:21:50.276Z]       Run SCC (Tarjan) on 22848 nodes: Begin: 2026-12-05T16:21:42.286340846Z, End: 2026-12-05T16:21:42.320997388Z, Duration: 00:00:00.034
+[2026-12-05T16:21:50.276Z]       Propagate runtime types to strongly connected components: Begin: 2026-12-05T16:21:42.321081533Z, End: 2026-12-05T16:21:42.402799635Z, Duration: 00:00:00.081
+[2026-12-05T16:21:50.276Z]     Variable Type Analysis #2: Begin: 2026-12-05T16:21:42.408699393Z, End: 2026-12-05T16:21:42.509959836Z, Duration: 00:00:00.101
+[2026-12-05T16:21:50.276Z]       Create runtime type propagation graph: Begin: 2026-12-05T16:21:42.408705965Z, End: 2026-12-05T16:21:42.443607484Z, Duration: 00:00:00.034
+[2026-12-05T16:21:50.276Z]       Run SCC (Tarjan) on 22200 nodes: Begin: 2026-12-05T16:21:42.443687231Z, End: 2026-12-05T16:21:42.463278695Z, Duration: 00:00:00.019
+[2026-12-05T16:21:50.276Z]       Propagate runtime types to strongly connected components: Begin: 2026-12-05T16:21:42.463347055Z, End: 2026-12-05T16:21:42.509875015Z, Duration: 00:00:00.046
+[2026-12-05T16:21:50.276Z]   Load config: Begin: 2026-12-05T16:21:42.515096457Z, End: 2026-12-05T16:21:47.390649838Z, Duration: 00:00:04.875
+[2026-12-05T16:21:50.276Z]   Compute entry points: Begin: 2026-12-05T16:21:47.390703444Z, End: 2026-12-05T16:21:47.926354314Z, Duration: 00:00:00.535
+[2026-12-05T16:21:50.276Z]   Slice call graph: Begin: 2026-12-05T16:21:47.926657500Z, End: 2026-12-05T16:21:47.927988180Z, Duration: 00:00:00.001
+[2026-12-05T16:21:50.276Z]   Live variable analysis: Begin: 2026-12-05T16:21:47.928039232Z, End: 2026-12-05T16:21:48.062152708Z, Duration: 00:00:00.134
+[2026-12-05T16:21:50.276Z]   Taint analysis for python: Begin: 2026-12-05T16:21:48.062321564Z, End: 2026-12-05T16:21:49.742419185Z, Duration: 00:00:01.680
+[2026-12-05T16:21:50.276Z]   Report issues: Begin: 2026-12-05T16:21:49.742470691Z, End: 2026-12-05T16:21:49.745784319Z, Duration: 00:00:00.003
+[2026-12-05T16:21:50.276Z]   Store cache: Begin: 2026-12-05T16:21:49.746764158Z, End: 2026-12-05T16:21:50.160926200Z, Duration: 00:00:00.414
+[2026-12-05T16:21:50.276Z] INFO: python security sensor peak memory (pre-GC, max allocation pressure): 793 MB
+[2026-12-05T16:21:50.276Z] INFO: python security sensor peak memory (post-GC, max live footprint): 681 MB
+[2026-12-05T16:21:50.276Z] INFO: Sensor PythonSecuritySensor [security] (done) | time=14819ms
+[2026-12-05T16:21:50.276Z] INFO: ------------- Run sensors on project
+[2026-12-05T16:22:02.372Z] INFO: Sensor BOMSensor [bom]
+[2026-12-05T16:22:02.372Z] INFO: Skipping BOMSensor: CBOM generation is not available
+[2026-12-05T16:22:02.372Z] INFO: Sensor BOMSensor [bom] (done) | time=0ms
+[2026-12-05T16:22:02.372Z] INFO: Sensor SonarPython A3S Context Collector [python]
+[2026-12-05T16:22:02.372Z] INFO: Sensor SonarPython A3S Context Collector [python] (done) | time=0ms
+[2026-12-05T16:22:02.372Z] INFO: Sensor JaCoCo Aggregate XML Report Importer [jacoco]
+[2026-12-05T16:22:02.372Z] INFO: Sensor JaCoCo Aggregate XML Report Importer [jacoco] (done) | time=0ms
+[2026-12-05T16:22:02.372Z] INFO: Sensor JavaScript/TypeScript/CSS analysis [javascript]
+[2026-12-05T16:22:03.283Z] INFO: No input files found for analysis
+[2026-12-05T16:22:03.283Z] INFO: Hit the cache for 0 out of 0
+[2026-12-05T16:22:03.283Z] INFO: Miss the cache for 0 out of 0
+[2026-12-05T16:22:03.283Z] INFO: Sensor JavaScript/TypeScript/CSS analysis [javascript] (done) | time=867ms
+[2026-12-05T16:22:03.283Z] INFO: Sensor pySecurityContextCollectorSensor [security]
+[2026-12-05T16:22:03.283Z] INFO: Sensor pySecurityContextCollectorSensor [security] (done) | time=0ms
+[2026-12-05T16:22:03.283Z] INFO: Sensor Scan Manifest A3S Context Collector [commona3scontextcollector]
+[2026-12-05T16:22:03.283Z] INFO: Sensor Scan Manifest A3S Context Collector [commona3scontextcollector] (done) | time=0ms
+[2026-12-05T16:22:03.283Z] INFO: Sensor Deterministic Rule Engine for Groovy [dre]
+[2026-12-05T16:22:05.766Z] INFO: Extracting bridge from /bridge/bridge-linux-x64.xz
+[2026-12-05T16:22:15.641Z] INFO: Bridge extracted to /var/jenkins_home/workspace/urban-mobility/.scannerwork/.sonartmp/bridge-dre/bridge
+[2026-12-05T16:22:15.641Z] INFO: Sensor Deterministic Rule Engine for Groovy [dre] (done) | time=11099ms
+[2026-12-05T16:22:15.641Z] INFO: Sensor SQL Dialect Detection [dre]
+[2026-12-05T16:22:15.641Z] INFO: Starting SQL dialect detection for 1 file(s)
+[2026-12-05T16:22:15.641Z] INFO: Finished SQL dialect detection for 1 file(s) in 298 ms
+[2026-12-05T16:22:15.641Z] INFO: SQL dialect detected: postgres (1 file(s))
+[2026-12-05T16:22:15.641Z] INFO: Sensor SQL Dialect Detection [dre] (done) | time=306ms
+[2026-12-05T16:22:15.641Z] INFO: Sensor DRE Project Telemetry [dre]
+[2026-12-05T16:22:15.641Z] INFO: Sensor DRE Project Telemetry [dre] (done) | time=0ms
+[2026-12-05T16:22:15.641Z] INFO: Sensor CveReachabilitySensor [cvereachability]
+[2026-12-05T16:22:16.192Z] INFO: py: Analyzing 9623 UCFGs to detect reachable paths.
+[2026-12-05T16:22:17.105Z] INFO: CveReachabilitySensor: Begin: 2026-12-05T16:22:14.577368214Z, End: 2026-12-05T16:22:16.880225281Z, Duration: 00:00:02.302
+[2026-12-05T16:22:17.105Z]   Load type hierarchy and UCFGs for CSHARP: Begin: 2026-12-05T16:22:14.577763339Z, End: 2026-12-05T16:22:14.579661964Z, Duration: 00:00:00.001
+[2026-12-05T16:22:17.105Z]     Load type definitions: Begin: 2026-12-05T16:22:14.578569141Z, End: 2026-12-05T16:22:14.579060407Z, Duration: 00:00:00.000
+[2026-12-05T16:22:17.105Z]     Load UCFGs: Begin: 2026-12-05T16:22:14.579181450Z, End: 2026-12-05T16:22:14.579642107Z, Duration: 00:00:00.000
+[2026-12-05T16:22:17.105Z]   Load type hierarchy and UCFGs for JAVA: Begin: 2026-12-05T16:22:14.579686935Z, End: 2026-12-05T16:22:14.579744247Z, Duration: 00:00:00.000
+[2026-12-05T16:22:17.105Z]     Load type definitions: Begin: 2026-12-05T16:22:14.579699408Z, End: 2026-12-05T16:22:14.579717879Z, Duration: 00:00:00.000
+[2026-12-05T16:22:17.105Z]     Load UCFGs: Begin: 2026-12-05T16:22:14.579731231Z, End: 2026-12-05T16:22:14.579737798Z, Duration: 00:00:00.000
+[2026-12-05T16:22:17.105Z]   Load type hierarchy and UCFGs for KOTLIN: Begin: 2026-12-05T16:22:14.579753126Z, End: 2026-12-05T16:22:14.579791018Z, Duration: 00:00:00.000
+[2026-12-05T16:22:17.105Z]     Load type definitions: Begin: 2026-12-05T16:22:14.579760319Z, End: 2026-12-05T16:22:14.579770610Z, Duration: 00:00:00.000
+[2026-12-05T16:22:17.106Z]     Load UCFGs: Begin: 2026-12-05T16:22:14.579779685Z, End: 2026-12-05T16:22:14.579784999Z, Duration: 00:00:00.000
+[2026-12-05T16:22:17.106Z]   Load type hierarchy and UCFGs for PYTHON: Begin: 2026-12-05T16:22:14.579798686Z, End: 2026-12-05T16:22:15.937871604Z, Duration: 00:00:01.358
+[2026-12-05T16:22:17.106Z]     Load type definitions: Begin: 2026-12-05T16:22:14.579805016Z, End: 2026-12-05T16:22:15.221973499Z, Duration: 00:00:00.642
+[2026-12-05T16:22:17.106Z]     Load UCFGs: Begin: 2026-12-05T16:22:15.222052246Z, End: 2026-12-05T16:22:15.937817304Z, Duration: 00:00:00.715
+[2026-12-05T16:22:17.106Z]   Process py: Begin: 2026-12-05T16:22:14.579798686Z, End: 2026-12-05T16:22:16.880120638Z, Duration: 00:00:02.300
+[2026-12-05T16:22:17.106Z]   Run processor for py: Begin: 2026-12-05T16:22:15.938113794Z, End: 2026-12-05T16:22:16.880114365Z, Duration: 00:00:00.942
+[2026-12-05T16:22:17.106Z]     Create type hierarchy: Begin: 2026-12-05T16:22:16.355571834Z, End: 2026-12-05T16:22:16.370994174Z, Duration: 00:00:00.015
+[2026-12-05T16:22:17.106Z]     Create runtime call graph: Begin: 2026-12-05T16:22:16.371066534Z, End: 2026-12-05T16:22:16.719320961Z, Duration: 00:00:00.348
+[2026-12-05T16:22:17.106Z]       Variable Type Analysis #1: Begin: 2026-12-05T16:22:16.372210798Z, End: 2026-12-05T16:22:16.594869776Z, Duration: 00:00:00.222
+[2026-12-05T16:22:17.106Z]         Create runtime type propagation graph: Begin: 2026-12-05T16:22:16.374091687Z, End: 2026-12-05T16:22:16.498598870Z, Duration: 00:00:00.124
+[2026-12-05T16:22:17.106Z]         Run SCC (Tarjan) on 22848 nodes: Begin: 2026-12-05T16:22:16.498820178Z, End: 2026-12-05T16:22:16.525008873Z, Duration: 00:00:00.026
+[2026-12-05T16:22:17.106Z]         Propagate runtime types to strongly connected components: Begin: 2026-12-05T16:22:16.525080607Z, End: 2026-12-05T16:22:16.594787420Z, Duration: 00:00:00.069
+[2026-12-05T16:22:17.106Z]       Variable Type Analysis #2: Begin: 2026-12-05T16:22:16.597292889Z, End: 2026-12-05T16:22:16.713716378Z, Duration: 00:00:00.116
+[2026-12-05T16:22:17.106Z]         Create runtime type propagation graph: Begin: 2026-12-05T16:22:16.597298566Z, End: 2026-12-05T16:22:16.645336152Z, Duration: 00:00:00.048
+[2026-12-05T16:22:17.106Z]         Run SCC (Tarjan) on 22200 nodes: Begin: 2026-12-05T16:22:16.645445570Z, End: 2026-12-05T16:22:16.665481893Z, Duration: 00:00:00.020
+[2026-12-05T16:22:17.106Z]         Propagate runtime types to strongly connected components: Begin: 2026-12-05T16:22:16.665543063Z, End: 2026-12-05T16:22:16.713648641Z, Duration: 00:00:00.048
+[2026-12-05T16:22:17.106Z]     Find reachable paths: Begin: 2026-12-05T16:22:16.719385088Z, End: 2026-12-05T16:22:16.736032398Z, Duration: 00:00:00.016
+[2026-12-05T16:22:17.106Z]     Output reachability results: Begin: 2026-12-05T16:22:16.736079687Z, End: 2026-12-05T16:22:16.880083955Z, Duration: 00:00:00.144
+[2026-12-05T16:22:17.106Z]   Load type hierarchy and UCFGs for VBNET: Begin: 2026-12-05T16:22:16.880139251Z, End: 2026-12-05T16:22:16.880216506Z, Duration: 00:00:00.000
+[2026-12-05T16:22:17.106Z]     Load type definitions: Begin: 2026-12-05T16:22:16.880165014Z, End: 2026-12-05T16:22:16.880187260Z, Duration: 00:00:00.000
+[2026-12-05T16:22:17.106Z]     Load UCFGs: Begin: 2026-12-05T16:22:16.880203025Z, End: 2026-12-05T16:22:16.880210426Z, Duration: 00:00:00.000
+[2026-12-05T16:22:17.106Z] INFO: Sensor CveReachabilitySensor [cvereachability] (done) | time=2304ms
+[2026-12-05T16:22:17.106Z] INFO: Sensor IaC Project Sensor [iac]
+[2026-12-05T16:22:17.106Z] INFO: Sensor IaC Project Sensor [iac] (done) | time=4ms
+[2026-12-05T16:22:17.106Z] INFO: Sensor PythonArchitectureSensor [architecture]
+[2026-12-05T16:22:17.106Z] INFO: Architecture analysis is enabled.
+[2026-12-05T16:22:17.106Z] INFO: Found 1 potential Udg file location(s) for "py" in "/var/jenkins_home/workspace/urban-mobility/.scannerwork"
+[2026-12-05T16:22:17.106Z] INFO: - /var/jenkins_home/workspace/urban-mobility/.scannerwork/architecture/py
+[2026-12-05T16:22:21.228Z] INFO: * Protobuf reading starting | memory total=1150 | free=156 | used=993 (MB)
+[2026-12-05T16:22:21.228Z] INFO: * Reading SonarArchitecture UDG data from "/var/jenkins_home/workspace/urban-mobility/.scannerwork/architecture/py"
+[2026-12-05T16:22:22.139Z] INFO: * Files successfully loaded: "17" out of "17"
+[2026-12-05T16:22:22.139Z] INFO: * Purging externals (components not scanned) from graphs
+[2026-12-05T16:22:22.139Z] INFO: * Purging excluded nodes from graphs
+[2026-12-05T16:22:22.139Z] INFO: * Protobuf reading complete | memory total=1150 | free=462 | used=687 (MB)
+[2026-12-05T16:22:22.139Z] INFO: * Build architecture.graph.py.file_graph.default_perspective hierarchy graph complete (filtered=false) | memory total=1150 | free=460 | used=689 (MB)
+[2026-12-05T16:22:26.261Z] INFO: No directives configured
+[2026-12-05T16:22:26.512Z] INFO: * No intended architecture defined or detected, using an empty model
+[2026-12-05T16:22:28.994Z] INFO: Boundary detection is disabled.
+[2026-12-05T16:22:29.545Z] INFO: Sensor PythonArchitectureSensor [architecture] (done) | time=12593ms
+[2026-12-05T16:22:29.545Z] INFO: Sensor Architecture Agentic Analysis Context [architecture]
+[2026-12-05T16:22:29.545Z] INFO: Sensor Architecture Agentic Analysis Context [architecture] (done) | time=0ms
+[2026-12-05T16:22:29.545Z] INFO: Sensor Zero Coverage Sensor
+[2026-12-05T16:22:29.545Z] INFO: Sensor Zero Coverage Sensor (done) | time=1ms
+[2026-12-05T16:22:29.545Z] INFO: Sensor Architecture Telemetry [architecture]
+[2026-12-05T16:22:29.545Z] INFO: Sensor Architecture Telemetry [architecture] (done) | time=0ms
+[2026-12-05T16:22:29.545Z] INFO: ------------- Gather SCA dependencies on project
+[2026-12-05T16:22:39.420Z] INFO: Checking for latest CLI
+[2026-12-05T16:22:39.420Z] INFO: Requesting CLI for OS linux and arch amd64
+[2026-12-05T16:22:42.649Z] INFO: Running command: [/var/jenkins_home/.sonar/cache/509df9668433c943e23347d0020768b4dc58b4b3099550becd750e6f473df2ba/tidelift, projects, save-lockfiles, --xz, --xz-filename, /var/jenkins_home/workspace/urban-mobility/.scannerwork/dependency-files.tar.xz, --directory, /var/jenkins_home/workspace/urban-mobility, --recursive, --exclude-from-file, /var/jenkins_home/workspace/urban-mobility/.scannerwork/sca-exclusions-1645850395383092065.txt]
+[2026-12-05T16:22:42.649Z] INFO: Environment properties: {TIDELIFT_ALLOW_MANIFEST_FAILURES=1, TIDELIFT_CLI_INSIDE_SCANNER_ENGINE=1, TIDELIFT_SKIP_UPDATE_CHECK=1, TIDELIFT_CLI_INSIDE_SQC=1}
+[2026-12-05T16:24:03.893Z] INFO: Including file backend/requirements.txt
+[2026-12-05T16:24:03.893Z] INFO: Including file frontend/requirements-python.txt
+[2026-12-05T16:24:03.893Z] INFO: Including file requirements.txt
+[2026-12-05T16:24:03.893Z] INFO: Found 3 file(s)
+[2026-12-05T16:24:03.893Z] INFO: Error processing backend/requirements.txt: there was a problem running `python`.
+[2026-12-05T16:24:03.893Z] INFO: 
+[2026-12-05T16:24:03.893Z] INFO: This is likely due to a syntax error in the manifest, or an improper build environment.
+[2026-12-05T16:24:03.893Z] INFO: 
+[2026-12-05T16:24:03.893Z] INFO: See https://docs.sonarsource.com/sonarqube-server/latest/advanced-security/analyzing-projects-for-dependencies/ for more troubleshooting information
+[2026-12-05T16:24:03.893Z] INFO: 
+[2026-12-05T16:24:03.893Z] INFO: Details, including command output:
+[2026-12-05T16:24:03.893Z] INFO: found a `requirements.txt` file, but cannot find `python3` or `python2` binary
+[2026-12-05T16:24:03.893Z] INFO: Error processing frontend/requirements-python.txt: there was a problem running `python`.
+[2026-12-05T16:24:03.893Z] INFO: 
+[2026-12-05T16:24:03.893Z] INFO: This is likely due to a syntax error in the manifest, or an improper build environment.
+[2026-12-05T16:24:03.893Z] INFO: 
+[2026-12-05T16:24:03.893Z] INFO: See https://docs.sonarsource.com/sonarqube-server/latest/advanced-security/analyzing-projects-for-dependencies/ for more troubleshooting information
+[2026-12-05T16:24:03.893Z] INFO: 
+[2026-12-05T16:24:03.893Z] INFO: Details, including command output:
+[2026-12-05T16:24:03.893Z] INFO: found a `requirements.txt` file, but cannot find `python3` or `python2` binary
+[2026-12-05T16:24:03.893Z] INFO: Error processing requirements.txt: there was a problem running `python`.
+[2026-12-05T16:24:03.893Z] INFO: 
+[2026-12-05T16:24:03.893Z] INFO: This is likely due to a syntax error in the manifest, or an improper build environment.
+[2026-12-05T16:24:03.893Z] INFO: 
+[2026-12-05T16:24:03.893Z] INFO: See https://docs.sonarsource.com/sonarqube-server/latest/advanced-security/analyzing-projects-for-dependencies/ for more troubleshooting information
+[2026-12-05T16:24:03.893Z] INFO: 
+[2026-12-05T16:24:03.893Z] INFO: Details, including command output:
+[2026-12-05T16:24:03.893Z] INFO: found a `requirements.txt` file, but cannot find `python3` or `python2` binary
+[2026-12-05T16:24:03.893Z] INFO: Finished creating "/var/jenkins_home/workspace/urban-mobility/.scannerwork/dependency-files.tar.xz" with 5 file(s) (2088 bytes)
+[2026-12-05T16:24:03.893Z] INFO: Load SCA project dependencies (done) | time=80991ms
+[2026-12-05T16:24:03.893Z] INFO: CPD Executor 4 files had no CPD blocks
+[2026-12-05T16:24:03.893Z] INFO: CPD Executor Calculating CPD for 15 files
+[2026-12-05T16:24:03.893Z] INFO: CPD Executor CPD calculation finished (done) | time=170ms
+[2026-12-05T16:24:03.893Z] INFO: SCM Publisher SCM provider for this project is: git
+[2026-12-05T16:24:03.893Z] INFO: SCM Publisher 45 source files to be analyzed
+[2026-12-05T16:24:03.893Z] INFO: SCM Publisher 45/45 source files have been analyzed (done) | time=1484ms
+[2026-12-05T16:24:03.893Z] INFO: SCM revision ID 'fda858f554e8e3b8b2e6407c2fb4511f8666a3fb'
+[2026-12-05T16:24:03.893Z] INFO: Analysis report generated in 1280ms, dir size=625 KB
+[2026-12-05T16:24:03.893Z] INFO: Analysis report compressed in 2300ms, zip size=218 KB
+[2026-12-05T16:24:03.893Z] INFO: Analysis report uploaded in 389ms
+[2026-12-05T16:24:03.893Z] INFO: Successfully sent architecture data
+[2026-12-05T16:24:03.893Z] INFO: ------------- Upload SCA dependency files
+[2026-12-05T16:24:03.893Z] INFO: Uploading SCA dependency files: /var/jenkins_home/workspace/urban-mobility/.scannerwork/dependency-files.tar.xz
+[2026-12-05T16:24:03.893Z] INFO: Successfully uploaded SCA dependency files
+[2026-12-05T16:24:03.893Z] INFO: Sensor cache published successfully
+[2026-12-05T16:24:03.893Z] INFO: ------------- Check Quality Gate status
+[2026-12-05T16:24:03.893Z] INFO: Waiting for the analysis report to be processed (max 300s)
+[2026-12-05T16:24:08.039Z] INFO: QUALITY GATE STATUS: PASSED - View details on https://sonarcloud.io/dashboard?id=emilien754_efrei-real-time-urban-mobility-starter&branch=dev
+[2026-12-05T16:24:08.039Z] INFO: Analysis total time: 5:10.754 min
+[2026-12-05T16:24:08.039Z] INFO: SonarScanner Engine completed successfully
+[Pipeline] }
+[Pipeline] // withCredentials
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Build Docker)
+[Pipeline] sh
+[2026-12-05T16:24:34.325Z] + podman-remote build -f backend/Dockerfile --build-arg GIT_COMMIT=fda858f -t docker.io/emilienmo/urban-mobility-backend:fda858f -t docker.io/emilienmo/urban-mobility-backend:dev .
+[2026-12-05T16:24:40.806Z] STEP 1/17: FROM python:3.12-slim
+[2026-12-05T16:24:40.806Z] STEP 2/17: ENV PYTHONDONTWRITEBYTECODE=1     PYTHONUNBUFFERED=1     PIP_NO_CACHE_DIR=1     PIP_DISABLE_PIP_VERSION_CHECK=1     PIP_ROOT_USER_ACTION=ignore
+[2026-12-05T16:24:40.806Z] --> Using cache 6e461295df6497bd6adf8efd2486885b8c99638403d27f9190693a297559408f
+[2026-12-05T16:24:40.806Z] --> 6e461295df64
+[2026-12-05T16:24:41.056Z] STEP 3/17: WORKDIR /app
+[2026-12-05T16:24:41.307Z] --> Using cache 6b689d2603f286c7c27d06f229664796428253969d234e0b9235031b778194f4
+[2026-12-05T16:24:41.307Z] --> 6b689d2603f2
+[2026-12-05T16:24:41.557Z] STEP 4/17: COPY backend/requirements.lock /tmp/requirements.lock
+[2026-12-05T16:24:43.562Z] --> Using cache f0064ddf323d052dd01fd5f35221f21936440eedc51024d8e37e3d98ff6af4b1
+[2026-12-05T16:24:43.587Z] --> f0064ddf323d
+[2026-12-05T16:24:43.587Z] STEP 5/17: RUN pip install --only-binary :all: --require-hashes -r /tmp/requirements.lock     && rm /tmp/requirements.lock
+[2026-12-05T16:24:43.869Z] --> Using cache 4221d926057b8ec09feae705a845679e398997b87303002d670817906dcc3983
+[2026-12-05T16:24:43.869Z] --> 4221d926057b
+[2026-12-05T16:24:44.120Z] STEP 6/17: COPY starter/__init__.py starter/__init__.py
+[2026-12-05T16:24:44.939Z] --> Using cache 8f5ac954fce2c7682a25174f61aa693740e4059ad35239c8815e5fed4d882ade
+[2026-12-05T16:24:44.939Z] --> 8f5ac954fce2
+[2026-12-05T16:24:45.560Z] STEP 7/17: COPY starter/api starter/api
+[2026-12-05T16:24:46.538Z] --> Using cache 483b46d3a1fc403d08f6528bcf1c4d4ba95d4dd06a9ad1043aa2588c28e9ff08
+[2026-12-05T16:24:46.538Z] --> 483b46d3a1fc
+[2026-12-05T16:24:46.789Z] STEP 8/17: COPY data_pipeline data_pipeline
+[2026-12-05T16:24:55.363Z] --> 9783b5b323d2
+[2026-12-05T16:24:55.363Z] STEP 9/17: COPY database database
+[2026-12-05T16:24:59.871Z] --> 1095d31b10ac
+[2026-12-05T16:24:59.871Z] STEP 10/17: COPY backend/__init__.py backend/__init__.py
+[2026-12-05T16:25:04.745Z] --> bd15bf0b4359
+[2026-12-05T16:25:05.043Z] STEP 11/17: COPY backend/app backend/app
+[2026-12-05T16:25:13.813Z] --> 20122655e9f3
+[2026-12-05T16:25:13.813Z] STEP 12/17: RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app
+[2026-12-05T16:25:26.066Z] --> d58c5f98cb6b
+[2026-12-05T16:25:26.066Z] STEP 13/17: USER 10001
+[2026-12-05T16:25:29.829Z] --> 4300ae3ddfde
+[2026-12-05T16:25:29.829Z] STEP 14/17: ARG GIT_COMMIT=inconnu
+[2026-12-05T16:25:33.309Z] --> a01ce4e226f2
+[2026-12-05T16:25:33.309Z] STEP 15/17: LABEL org.opencontainers.image.title="urban-mobility-backend"       org.opencontainers.image.source="https://github.com/emilien754/efrei-real-time-urban-mobility-starter"       org.opencontainers.image.revision="${GIT_COMMIT}"
+[2026-12-05T16:25:36.185Z] --> aacff286751b
+[2026-12-05T16:25:36.592Z] STEP 16/17: EXPOSE 8000
+[2026-12-05T16:25:40.279Z] --> 71f1c6f83981
+[2026-12-05T16:25:50.692Z] STEP 17/17: CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+[2026-12-05T16:25:50.692Z] COMMIT docker.io/emilienmo/urban-mobility-backend:fda858f
+[2026-12-05T16:25:50.692Z] --> 32ffa19a6804
+[2026-12-05T16:25:50.692Z] Successfully tagged docker.io/emilienmo/urban-mobility-backend:dev
+[2026-12-05T16:25:50.692Z] Successfully tagged docker.io/emilienmo/urban-mobility-backend:fda858f
+[2026-12-05T16:25:50.692Z] 32ffa19a6804bb8dec551420e2bdc71be474d0c3ca11a3598597e1eb6279c34b
+[2026-12-05T16:25:50.692Z] + podman-remote build -f frontend/Dockerfile --build-arg GIT_COMMIT=fda858f -t docker.io/emilienmo/urban-mobility-dashboard:fda858f -t docker.io/emilienmo/urban-mobility-dashboard:dev .
+[2026-12-05T16:25:50.692Z] STEP 1/13: FROM python:3.12-slim
+[2026-12-05T16:25:50.692Z] STEP 2/13: ENV PYTHONDONTWRITEBYTECODE=1     PYTHONUNBUFFERED=1     PIP_NO_CACHE_DIR=1     PIP_DISABLE_PIP_VERSION_CHECK=1     PIP_ROOT_USER_ACTION=ignore     PYTHONPATH=/app
+[2026-12-05T16:25:50.934Z] --> Using cache 6669f8b3b6b1cd09ea0a6641c5059dc79a39d0b9e53482a72a105edda0feb360
+[2026-12-05T16:25:50.934Z] --> 6669f8b3b6b1
+[2026-12-05T16:25:50.934Z] STEP 3/13: WORKDIR /app
+[2026-12-05T16:25:50.934Z] --> Using cache 5d5d710be023420c8e031c08aad0916556a298f18f2aa65526336d58bc09cf83
+[2026-12-05T16:25:50.934Z] --> 5d5d710be023
+[2026-12-05T16:25:50.934Z] STEP 4/13: COPY frontend/requirements.lock /tmp/requirements.lock
+[2026-12-05T16:25:50.934Z] --> Using cache 64a822b5f7d94454aa65d668cc2c647c83f8a0eb646df4b6b5a02005c1463b82
+[2026-12-05T16:25:50.934Z] --> 64a822b5f7d9
+[2026-12-05T16:25:50.934Z] STEP 5/13: RUN pip install --only-binary :all: --require-hashes -r /tmp/requirements.lock     && rm /tmp/requirements.lock
+[2026-12-05T16:25:50.934Z] --> Using cache f2b110a3ae3e9b026e0f6661bdb3c1503e28188d5a1acd61cd55ebbf11147c82
+[2026-12-05T16:25:50.934Z] --> f2b110a3ae3e
+[2026-12-05T16:25:50.934Z] STEP 6/13: COPY data_pipeline/__init__.py data_pipeline/config.py data_pipeline/
+[2026-12-05T16:25:50.934Z] --> Using cache 8eaf1222592272d4095cd33e51f45f1b00145bb5aeb2289b4f04ba645a366bf3
+[2026-12-05T16:25:50.934Z] --> 8eaf12225922
+[2026-12-05T16:25:51.185Z] STEP 7/13: COPY frontend/__init__.py frontend/api_client.py frontend/charts.py frontend/app.py frontend/
+[2026-12-05T16:25:52.528Z] --> Using cache c9744cd2a1e15155c03754cbddb263aa8afc95476e6912449807dbcc978a461d
+[2026-12-05T16:25:52.528Z] --> c9744cd2a1e1
+[2026-12-05T16:25:52.778Z] STEP 8/13: RUN useradd --uid 10001 --create-home --shell /usr/sbin/nologin app
+[2026-12-05T16:25:55.400Z] --> Using cache 43c94447c9f1527e027e00eac5558592c6880f6364b696c59c6460a918ab47d1
+[2026-12-05T16:25:55.400Z] --> 43c94447c9f1
+[2026-12-05T16:25:55.400Z] STEP 9/13: USER 10001
+[2026-12-05T16:25:55.400Z] --> Using cache 0352d521158a33d94ca24469993c18e0db4a9ad5dcae2d7a93c8f08fc0377654
+[2026-12-05T16:25:55.400Z] --> 0352d521158a
+[2026-12-05T16:25:55.400Z] STEP 10/13: ARG GIT_COMMIT=inconnu
+[2026-12-05T16:25:55.400Z] --> Using cache ee4feb812e479d88040b888d350b035aee50bcedf1ce71072ab19a99f04e74e2
+[2026-12-05T16:25:55.400Z] --> ee4feb812e47
+[2026-12-05T16:25:55.950Z] STEP 11/13: LABEL org.opencontainers.image.title="urban-mobility-dashboard"       org.opencontainers.image.source="https://github.com/emilien754/efrei-real-time-urban-mobility-starter"       org.opencontainers.image.revision="${GIT_COMMIT}"
+[2026-12-05T16:25:56.861Z] --> Using cache f06f2cf6ee954ed2efa47f0c73573c3e3334e776db379393ff86450c26a2b6f9
+[2026-12-05T16:25:56.861Z] --> f06f2cf6ee95
+[2026-12-05T16:25:56.861Z] STEP 12/13: EXPOSE 8501
+[2026-12-05T16:25:57.412Z] --> Using cache d2077a1c03591a54eb9d3c5c2b7a13d91efce8a5f0be71d126eba453c0c6d1ee
+[2026-12-05T16:25:57.412Z] --> d2077a1c0359
+[2026-12-05T16:25:57.662Z] STEP 13/13: CMD ["streamlit", "run", "frontend/app.py",      "--server.address=0.0.0.0", "--server.port=8501",      "--server.headless=true", "--browser.gatherUsageStats=false"]
+[2026-12-05T16:25:58.213Z] --> Using cache 5c47f3273dd6e0c96c15db522c88833dd9cf260493b40ef38d7a9c1ab28c409d
+[2026-12-05T16:25:58.213Z] COMMIT docker.io/emilienmo/urban-mobility-dashboard:fda858f
+[2026-12-05T16:25:59.556Z] --> 5c47f3273dd6
+[2026-12-05T16:25:59.556Z] Successfully tagged docker.io/emilienmo/urban-mobility-dashboard:dev
+[2026-12-05T16:25:59.556Z] Successfully tagged docker.io/emilienmo/urban-mobility-dashboard:fda858f
+[2026-12-05T16:25:59.556Z] Successfully tagged docker.io/emilienmo/urban-mobility-dashboard:756dfad
+[2026-12-05T16:25:59.556Z] Successfully tagged docker.io/emilienmo/urban-mobility-dashboard:224bd0b
+[2026-12-05T16:25:59.556Z] Successfully tagged docker.io/emilienmo/urban-mobility-dashboard:ecf0887
+[2026-12-05T16:25:59.556Z] Successfully tagged docker.io/emilienmo/urban-mobility-dashboard:c61c5bf
+[2026-12-05T16:25:59.556Z] Successfully tagged docker.io/emilienmo/urban-mobility-dashboard:bc1dc3c
+[2026-12-05T16:25:59.556Z] 5c47f3273dd6e0c96c15db522c88833dd9cf260493b40ef38d7a9c1ab28c409d
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Publication Docker Hub)
+[Pipeline] withCredentials
+[2026-12-05T16:26:04.640Z] Masking supported pattern matches of $HUB_TOKEN
+[Pipeline] {
+[Pipeline] sh
+[2026-12-05T16:26:06.456Z] + AUTH=/var/jenkins_home/workspace/urban-mobility/.registry-auth.json
+[2026-12-05T16:26:06.456Z] + trap rm -f "$AUTH" EXIT
+[2026-12-05T16:26:06.694Z] + echo ****
+[2026-12-05T16:26:06.694Z] + podman-remote login --authfile /var/jenkins_home/workspace/urban-mobility/.registry-auth.json -u emilienmo --password-stdin docker.io
+[2026-12-05T16:26:08.037Z] Login Succeeded!
+[2026-12-05T16:26:08.037Z] + podman-remote push --authfile /var/jenkins_home/workspace/urban-mobility/.registry-auth.json docker.io/emilienmo/urban-mobility-backend:fda858f
+[2026-12-05T16:26:08.037Z] Getting image source signatures
+[2026-12-05T16:26:08.037Z] Copying blob sha256:c1fa92890707ce414b6f45490ba4f75f1d86ea1c0257153d3cf2ae89e5bf7ad5
+[2026-12-05T16:26:08.037Z] Copying blob sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698
+[2026-12-05T16:26:08.037Z] Copying blob sha256:7283aa26293991a17d79b1cdb1da7786e3242b5caa67439cec6964ee545ff2b8
+[2026-12-05T16:26:08.037Z] Copying blob sha256:e1beed03d15a898c7106b87ab2c37ddd392bd1f69b08600b6c886b5b80bc1ae6
+[2026-12-05T16:26:08.037Z] Copying blob sha256:88aecedd13533c72075dd7c6f1ce56c1e6847329bfb0fab108390a07ecc9007d
+[2026-12-05T16:26:08.037Z] Copying blob sha256:dc8af65e94dc68431087c659ec8fe872bd0554ddbfd8c82fdab7ce035d778857
+[2026-12-05T16:26:09.899Z] Copying blob sha256:3a86ca5bc8fde1c536ecc4a096a7215cfaa71e43d1a852a984e3293b0d68411c
+[2026-12-05T16:26:10.149Z] Copying blob sha256:b34c504d03cfabbca932ec04304200a0eda547173b60125add2e089bad71380d
+[2026-12-05T16:26:10.700Z] Copying blob sha256:41366ccfe580634d31af90b4c13b048b3a3e97334ea00fcb53f04448a921bbfa
+[2026-12-05T16:26:10.950Z] Copying blob sha256:9079666464544bd8e698c38320257039d08e62c91844036f89ad2c6928efb108
+[2026-12-05T16:26:11.501Z] Copying blob sha256:cf21af07891d31e46a24c3790437095c1002bcd90fb112f98f18389317f240e9
+[2026-12-05T16:26:11.501Z] Copying blob sha256:5d85dcd0e3d93afaf12b9d0255ea0cbf9edb392b7cf6d1a34417809912aa0798
+[2026-12-05T16:26:12.052Z] Copying blob sha256:79e59cb232f6ab136f7088385c23871b7795a672d38ea69f1d0172378508de9c
+[2026-12-05T16:26:24.592Z] Copying config sha256:32ffa19a6804bb8dec551420e2bdc71be474d0c3ca11a3598597e1eb6279c34b
+[2026-12-05T16:26:27.075Z] Writing manifest to image destination
+[2026-12-05T16:26:28.419Z] + podman-remote push --authfile /var/jenkins_home/workspace/urban-mobility/.registry-auth.json docker.io/emilienmo/urban-mobility-backend:dev
+[2026-12-05T16:26:28.669Z] Getting image source signatures
+[2026-12-05T16:26:28.669Z] Copying blob sha256:c1fa92890707ce414b6f45490ba4f75f1d86ea1c0257153d3cf2ae89e5bf7ad5
+[2026-12-05T16:26:28.669Z] Copying blob sha256:e1beed03d15a898c7106b87ab2c37ddd392bd1f69b08600b6c886b5b80bc1ae6
+[2026-12-05T16:26:28.669Z] Copying blob sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698
+[2026-12-05T16:26:28.669Z] Copying blob sha256:dc8af65e94dc68431087c659ec8fe872bd0554ddbfd8c82fdab7ce035d778857
+[2026-12-05T16:26:28.669Z] Copying blob sha256:88aecedd13533c72075dd7c6f1ce56c1e6847329bfb0fab108390a07ecc9007d
+[2026-12-05T16:26:28.669Z] Copying blob sha256:7283aa26293991a17d79b1cdb1da7786e3242b5caa67439cec6964ee545ff2b8
+[2026-12-05T16:26:30.012Z] Copying blob sha256:3a86ca5bc8fde1c536ecc4a096a7215cfaa71e43d1a852a984e3293b0d68411c
+[2026-12-05T16:26:30.012Z] Copying blob sha256:b34c504d03cfabbca932ec04304200a0eda547173b60125add2e089bad71380d
+[2026-12-05T16:26:30.563Z] Copying blob sha256:41366ccfe580634d31af90b4c13b048b3a3e97334ea00fcb53f04448a921bbfa
+[2026-12-05T16:26:30.814Z] Copying blob sha256:9079666464544bd8e698c38320257039d08e62c91844036f89ad2c6928efb108
+[2026-12-05T16:26:31.064Z] Copying blob sha256:cf21af07891d31e46a24c3790437095c1002bcd90fb112f98f18389317f240e9
+[2026-12-05T16:26:31.615Z] Copying blob sha256:5d85dcd0e3d93afaf12b9d0255ea0cbf9edb392b7cf6d1a34417809912aa0798
+[2026-12-05T16:26:32.165Z] Copying blob sha256:79e59cb232f6ab136f7088385c23871b7795a672d38ea69f1d0172378508de9c
+[2026-12-05T16:26:34.648Z] Copying config sha256:32ffa19a6804bb8dec551420e2bdc71be474d0c3ca11a3598597e1eb6279c34b
+[2026-12-05T16:26:35.199Z] Writing manifest to image destination
+[2026-12-05T16:26:37.061Z] + podman-remote push --authfile /var/jenkins_home/workspace/urban-mobility/.registry-auth.json docker.io/emilienmo/urban-mobility-dashboard:fda858f
+[2026-12-05T16:26:37.061Z] Getting image source signatures
+[2026-12-05T16:26:37.061Z] Copying blob sha256:d72be96dff063673edacf3a4589418b5d29376da34330469fa6cb3df267b9d69
+[2026-12-05T16:26:37.061Z] Copying blob sha256:dc8af65e94dc68431087c659ec8fe872bd0554ddbfd8c82fdab7ce035d778857
+[2026-12-05T16:26:37.061Z] Copying blob sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698
+[2026-12-05T16:26:37.061Z] Copying blob sha256:7283aa26293991a17d79b1cdb1da7786e3242b5caa67439cec6964ee545ff2b8
+[2026-12-05T16:26:37.061Z] Copying blob sha256:e1beed03d15a898c7106b87ab2c37ddd392bd1f69b08600b6c886b5b80bc1ae6
+[2026-12-05T16:26:37.061Z] Copying blob sha256:bfa5067715137ba2f41cdcf2b7347dfce6db47ed318d1ce339c3827b7a94b2d5
+[2026-12-05T16:26:38.923Z] Copying blob sha256:ec7814f2dc35cdd21b5f17696249cba9f008e13d4c607f5428228f148a077202
+[2026-12-05T16:26:38.923Z] Copying blob sha256:9580a42cf44d4d20c89599677b5ab7e5d7c215c0eda527f7d1e0691b9000b15e
+[2026-12-05T16:26:39.834Z] Copying blob sha256:91aa738f321b72f6e0734bd9801fd21c7387eb0b3ef15b74a010a95d9e5bcfc7
+[2026-12-05T16:26:45.028Z] Copying config sha256:5c47f3273dd6e0c96c15db522c88833dd9cf260493b40ef38d7a9c1ab28c409d
+[2026-12-05T16:26:45.279Z] Writing manifest to image destination
+[2026-12-05T16:26:46.622Z] + podman-remote push --authfile /var/jenkins_home/workspace/urban-mobility/.registry-auth.json docker.io/emilienmo/urban-mobility-dashboard:dev
+[2026-12-05T16:26:47.173Z] Getting image source signatures
+[2026-12-05T16:26:47.173Z] Copying blob sha256:d72be96dff063673edacf3a4589418b5d29376da34330469fa6cb3df267b9d69
+[2026-12-05T16:26:47.173Z] Copying blob sha256:dc8af65e94dc68431087c659ec8fe872bd0554ddbfd8c82fdab7ce035d778857
+[2026-12-05T16:26:47.173Z] Copying blob sha256:7283aa26293991a17d79b1cdb1da7786e3242b5caa67439cec6964ee545ff2b8
+[2026-12-05T16:26:47.173Z] Copying blob sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698
+[2026-12-05T16:26:47.173Z] Copying blob sha256:e1beed03d15a898c7106b87ab2c37ddd392bd1f69b08600b6c886b5b80bc1ae6
+[2026-12-05T16:26:47.173Z] Copying blob sha256:bfa5067715137ba2f41cdcf2b7347dfce6db47ed318d1ce339c3827b7a94b2d5
+[2026-12-05T16:26:48.516Z] Copying blob sha256:ec7814f2dc35cdd21b5f17696249cba9f008e13d4c607f5428228f148a077202
+[2026-12-05T16:26:51.033Z] Copying blob sha256:9580a42cf44d4d20c89599677b5ab7e5d7c215c0eda527f7d1e0691b9000b15e
+[2026-12-05T16:26:51.944Z] Copying blob sha256:91aa738f321b72f6e0734bd9801fd21c7387eb0b3ef15b74a010a95d9e5bcfc7
+[2026-12-05T16:26:59.982Z] Copying config sha256:5c47f3273dd6e0c96c15db522c88833dd9cf260493b40ef38d7a9c1ab28c409d
+[2026-12-05T16:27:00.893Z] Writing manifest to image destination
+[2026-12-05T16:27:02.754Z] + rm -f /var/jenkins_home/workspace/urban-mobility/.registry-auth.json
+[Pipeline] }
+[Pipeline] // withCredentials
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Déploiement k3s)
+[Pipeline] withCredentials
+[2026-12-05T16:27:17.700Z] Masking supported pattern matches of $KUBECONFIG
+[Pipeline] {
+[Pipeline] sh
+[2026-12-05T16:27:19.873Z] + kubectl -n urban-mobility set image deployment/api api=docker.io/emilienmo/urban-mobility-backend:fda858f
+[2026-12-05T16:27:51.800Z] deployment.apps/api image updated
+[2026-12-05T16:27:51.800Z] + kubectl -n urban-mobility set image deployment/dashboard dashboard=docker.io/emilienmo/urban-mobility-dashboard:fda858f
+[2026-12-05T16:27:51.800Z] deployment.apps/dashboard image updated
+[2026-12-05T16:27:51.800Z] + kubectl -n urban-mobility set image cronjob/collector collector=docker.io/emilienmo/urban-mobility-backend:fda858f
+[2026-12-05T16:27:51.800Z] cronjob.batch/collector image updated
+[Pipeline] script
+[Pipeline] {
+[Pipeline] sh
+[2026-12-05T16:27:56.148Z] + kubectl -n urban-mobility rollout status deployment/api --timeout=180s
+[2026-12-05T16:27:56.399Z] Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+[2026-12-05T16:28:36.235Z] Waiting for deployment "api" rollout to finish: 1 old replicas are pending termination...
+[2026-12-05T16:28:36.235Z] deployment "api" successfully rolled out
+[2026-12-05T16:28:36.235Z] + kubectl -n urban-mobility rollout status deployment/dashboard --timeout=300s
+[2026-12-05T16:28:36.235Z] deployment "dashboard" successfully rolled out
+[Pipeline] }
+[Pipeline] // script
+[Pipeline] }
+[Pipeline] // withCredentials
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Vérification)
+[Pipeline] withCredentials
+[2026-12-05T16:28:38.539Z] Masking supported pattern matches of $KUBECONFIG
+[Pipeline] {
+[Pipeline] sh
+[2026-12-05T16:28:39.181Z] + kubectl -n urban-mobility get pods -o wide
+[2026-12-05T16:28:39.181Z] NAME                                  READY   STATUS      RESTARTS       AGE     IP           NODE          NOMINATED NODE   READINESS GATES
+[2026-12-05T16:28:39.181Z] api-78f469f4fb-q222h                  1/1     Running     0              48s     10.42.0.55   servemilien   <none>           <none>
+[2026-12-05T16:28:39.181Z] cassandra-0                           1/1     Running     1 (3h1m ago)   27h     10.42.0.6    servemilien   <none>           <none>
+[2026-12-05T16:28:39.181Z] cassandra-1                           1/1     Running     1 (3h1m ago)   23h     10.42.0.10   servemilien   <none>           <none>
+[2026-12-05T16:28:39.181Z] cassandra-2                           1/1     Running     1 (3h1m ago)   20h     10.42.0.15   servemilien   <none>           <none>
+[2026-12-05T16:28:39.181Z] collector-29941420-9z8xs              0/1     Error       0              48m     <none>       servemilien   <none>           <none>
+[2026-12-05T16:28:39.181Z] collector-29941420-tcp4s              0/1     Error       0              48m     <none>       servemilien   <none>           <none>
+[2026-12-05T16:28:39.181Z] collector-29941440-54rk5              0/1     Completed   0              28m     <none>       servemilien   <none>           <none>
+[2026-12-05T16:28:39.181Z] collector-29941450-npmg7              0/1     Completed   0              18m     <none>       servemilien   <none>           <none>
+[2026-12-05T16:28:39.181Z] collector-29941460-7hqtk              0/1     Unknown     0              8m16s   10.42.0.53   servemilien   <none>           <none>
+[2026-12-05T16:28:39.181Z] collector-29941460-b47qn              0/1     Completed   0              5m      10.42.0.54   servemilien   <none>           <none>
+[2026-12-05T16:28:39.181Z] dashboard-6847d5dcf5-lmg58            1/1     Running     0              48s     10.42.0.56   servemilien   <none>           <none>
+[2026-12-05T16:28:39.181Z] grafana-7c4f655457-js5pg              1/1     Running     2 (175m ago)   22h     10.42.0.17   servemilien   <none>           <none>
+[2026-12-05T16:28:39.181Z] kube-state-metrics-5958b8cfd7-dgh2w   1/1     Running     2 (179m ago)   22h     10.42.0.14   servemilien   <none>           <none>
+[2026-12-05T16:28:39.181Z] postgres-0                            1/1     Running     0              42m     10.42.0.44   servemilien   <none>           <none>
+[2026-12-05T16:28:39.181Z] prometheus-0                          1/1     Running     0              37m     10.42.0.46   servemilien   <none>           <none>
+[2026-12-05T16:28:39.181Z] + echo API :
+[2026-12-05T16:28:39.181Z] API :
+[2026-12-05T16:28:39.181Z] + kubectl get --raw /api/v1/namespaces/urban-mobility/services/api:8000/proxy/api/health
+[2026-12-05T16:28:39.732Z] {"status":"ok","postgres":"ok","cassandra":"ok"}+ echo
+[2026-12-05T16:28:39.732Z] 
+[2026-12-05T16:28:39.732Z] + echo Dashboard :
+[2026-12-05T16:28:39.732Z] Dashboard :
+[2026-12-05T16:28:39.732Z] + curl -fsS http://192.168.1.35:30851/_stcore/health
+[Pipeline] }
+[Pipeline] // withCredentials
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Declarative: Post Actions)
+[Pipeline] echo
+[2026-12-05T16:28:41.587Z] Version fda858f testée, analysée, publiée et déployée.
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+[Pipeline] // timeout
+[Pipeline] }
+[Pipeline] // timestamps
+[Pipeline] }
+[Pipeline] // withEnv
+[Pipeline] }
+[Pipeline] // withEnv
+[Pipeline] }
+[Pipeline] // node
+[Pipeline] End of Pipeline
+Finished: SUCCESS

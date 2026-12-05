@@ -18,7 +18,10 @@ L'ensemble est supervisé par Prometheus et Grafana.
 | Images Docker Hub | [`emilienmo/urban-mobility-backend`](https://hub.docker.com/r/emilienmo/urban-mobility-backend), [`emilienmo/urban-mobility-dashboard`](https://hub.docker.com/r/emilienmo/urban-mobility-dashboard) |
 
 Le serveur `servemilien` n'est pas exposé à Internet (accès par réseau privé Tailscale) : les
-preuves d'exécution sont dans `docs/` et dans la vidéo.
+**preuves d'exécution** (captures du dashboard, de Grafana, de Jenkins, de SonarQube Cloud et de
+Docker Hub, journaux Jenkins, état du cluster) sont dans [`docs/preuves/`](docs/preuves/README.md).
+
+![Dashboard métier](docs/preuves/captures/dashboard-critiques.png)
 
 ## Sommaire
 
@@ -167,7 +170,12 @@ Code dans `frontend/`. Le dashboard ne lit **que l'API** (`API_URL`) : aucune do
 
 ## 7. Tests et qualité
 
-- **255 tests** (`pytest`), **couverture 100 %** de `data_pipeline/`, `backend/` et `frontend/` ;
+- **255 tests** (`pytest`), **couverture 100 %** de `data_pipeline/`, `backend/` et `frontend/`.
+  **Exclu de la mesure** (`.coveragerc`, `sonar.exclusions`) : `tests/` (les tests eux-mêmes),
+  `starter/` (clients d'API fournis par le formateur, réutilisés sans modification par
+  `extract.py`, dont le comportement est testé à travers lui), et les dossiers sans code
+  applicatif (`docs/`, `data/`, `monitoring/`, environnement Python). Tout le code écrit pour le
+  projet est donc mesuré ;
   aucun test n'appelle les vraies API ni les vraies bases (réponses et connexions simulées), ils
   tournent en ~20 s dans Jenkins. La page Streamlit entière est testée avec `AppTest`.
 - **SonarQube Cloud**, Quality Gate « Sonar way » bloquant (`sonar.qualitygate.wait=true`) :
@@ -200,10 +208,20 @@ Le `Jenkinsfile` enchaîne, à chaque nouveau commit sur `dev` :
 - Images versionnées par **l'identifiant du commit** (et `dev` pour la dernière version) ; le
   déploiement utilise toujours le tag du commit, ce qui permet de revenir à une version précise.
 - Jenkins (`jenkins/`) : image Jenkins LTS avec `podman-remote`, `kubectl` et `uv` ; plugins et
-  configuration en code (`plugins.txt`, `casc.yaml`) ; secrets (jeton Sonar, jeton Docker Hub,
-  accès k3s) fournis par un `.env` local, jamais commité.
-- Preuves : build bloqué par un Quality Gate en échec (étapes suivantes sautées), builds verts de
-  bout en bout, images sur Docker Hub, pods à l'image du commit.
+  configuration en code (`plugins.txt`, `casc.yaml`), job créé automatiquement (Poll SCM sur `dev`).
+- **Identifiants Jenkins** (créés par `casc.yaml` à partir de `jenkins/.env`, fichier local en 600,
+  jamais commité ; valeurs masquées `****` dans les journaux) :
+
+  | ID | Contenu | Utilisé par |
+  |---|---|---|
+  | `sonar-token` | jeton SonarQube Cloud | Analyse SonarQube |
+  | `dockerhub` | utilisateur `emilienmo` + jeton d'accès Docker Hub (lecture/écriture) | Publication Docker Hub |
+  | `kubeconfig` | accès k3s du compte `jenkins-deployer` (namespace `urban-mobility` seulement) | Déploiement, Vérification |
+
+  Plus le mot de passe du compte `admin` de Jenkins (`JENKINS_ADMIN_PASSWORD`).
+- Preuves ([`docs/preuves/`](docs/preuves/README.md)) : build #3 bloqué par le Quality Gate
+  (étapes suivantes sautées), builds verts de bout en bout, images sur Docker Hub, pods à l'image
+  du commit.
 
 ## 9. Déploiement Kubernetes (k3s)
 
@@ -229,18 +247,34 @@ Manifests dans `k8s/` (namespace `urban-mobility`) :
 
 ## 10. Supervision : Prometheus et Grafana
 
-Distincte du dashboard métier. Fichiers dans `k8s/monitoring/`, métriques de l'API dans
-`backend/app/metrics.py`.
+Fichiers dans `k8s/monitoring/`, métriques de l'API dans `backend/app/metrics.py`.
 
-- **Prometheus** relève toutes les 30 s l'API (`/metrics`), kube-state-metrics (état des pods,
-  réplicas, CronJob) et Jenkins (plugin `prometheus` : résultat et durée des builds) ; 7 jours
-  gardés.
-- **Grafana** (NodePort 30852) : tableau de bord « Urban Mobility – Supervision », fourni en code,
-  qui couvre la disponibilité du backend et des bases, les requêtes, la latence p50/p95, le taux
-  d'erreurs, la date de la dernière collecte, les builds Jenkins, les réplicas et redémarrages.
-- **13 alertes** : API, PostgreSQL ou Cassandra injoignables, taux d'erreurs > 5 %, latence p95
+**Dashboard métier ou supervision technique ?** Le dashboard Streamlit (port 30851) est destiné à
+l'exploitant de la flotte : il répond à « où sont les vélos, lesquels sont à recharger ? » à partir
+des données collectées. La supervision Grafana (port 30852) est destinée à l'équipe technique : elle
+répond à « la plateforme fonctionne-t-elle ? » (services joignables, erreurs, latence, fraîcheur des
+données, pods, ressources, pipeline CI/CD). Si l'API tombe, le dashboard métier devient vide alors
+que Grafana montre la panne et sa cause.
+
+- **Prometheus** relève toutes les 30 s :
+  - l'API (`/metrics`) : requêtes, latence, codes HTTP, PostgreSQL et Cassandra joignables,
+    véhicules, date de la dernière collecte ;
+  - kube-state-metrics : pods prêts, redémarrages, réplicas (dont les 3 nœuds Cassandra), CronJob ;
+  - le kubelet (cAdvisor) : **CPU et mémoire réellement utilisés** par chaque conteneur, comparés à
+    leur limite ;
+  - Jenkins (plugin `prometheus`) : résultat et durée des builds.
+
+  Données gardées 7 jours.
+- **Grafana** (http://servemilien:30852, compte `admin`, mot de passe dans le Secret `grafana`) :
+  tableau de bord « Urban Mobility – Supervision », fourni en code, ouvert par défaut. Lecture, de
+  haut en bas : tuiles d'état (vert = OK), trafic/latence/erreurs de l'API, fraîcheur des données
+  et builds, services k3s (réplicas, pods, redémarrages), ressources (mémoire/limite, CPU), alertes
+  actives. Capture : [`docs/preuves/captures/grafana.png`](docs/preuves/captures/grafana.png).
+- **15 alertes** : API, PostgreSQL ou Cassandra injoignables, taux d'erreurs > 5 %, latence p95
   > 1 s, collecte en retard ou en échec, nœud Cassandra manquant, pod non prêt ou qui redémarre en
-  boucle, build Jenkins en échec, Jenkins injoignable, cible de supervision absente.
+  boucle, mémoire > 90 % de la limite, conteneur tué par manque de mémoire, build Jenkins en échec,
+  Jenkins injoignable, cible de supervision absente. Elles sont visibles dans Grafana et sur la
+  page `/alerts` de Prometheus (`kubectl -n urban-mobility port-forward sts/prometheus 9090`).
 - **Tests de panne** (PostgreSQL arrêté, collecte suspendue, nœud Cassandra supprimé) : les
   alertes se déclenchent ; trois défauts trouvés ainsi ont été corrigés. Détail :
   [`docs/supervision-tests.md`](docs/supervision-tests.md).
@@ -273,7 +307,49 @@ kubectl -n urban-mobility create job collecte-1 --from=cronjob/collector
 
 Jenkins : copier `jenkins/.env.example` en `jenkins/.env` (droits 600) et le remplir, générer
 l'accès k3s (`jenkins/make-kubeconfig.sh`), puis lancer le conteneur décrit dans
-`jenkins/podman-compose.yml`. Variables de l'application : voir `.env.example`.
+`jenkins/podman-compose.yml`.
+
+### Lancer les images publiées sur une autre machine
+
+Les images ne contiennent aucun secret ni adresse en dur : tout passe par les variables
+d'environnement ci-dessous. Sur n'importe quelle machine avec Docker (ou Podman) :
+
+```bash
+docker pull emilienmo/urban-mobility-backend:dev
+docker pull emilienmo/urban-mobility-dashboard:dev
+
+# API (sans base joignable, /api/health répond 503 « erreur » : l'image démarre bien)
+docker run -d --name um-api -p 8000:8000 \
+  -e POSTGRES_HOST=<hôte> -e POSTGRES_PASSWORD=<mot de passe> -e CASSANDRA_HOSTS=<hôte> \
+  emilienmo/urban-mobility-backend:dev
+curl http://localhost:8000/api/health
+
+# Dashboard, branché sur cette API
+docker run -d --name um-dashboard -p 8501:8501 -e API_URL=http://<hôte de l'API>:8000 \
+  emilienmo/urban-mobility-dashboard:dev
+```
+
+Les tags `<commit>` (par exemple `fda858f`) désignent une version précise ; `dev` est la dernière
+version validée par le pipeline. Les deux images tournent sous un utilisateur non root (UID 10001).
+
+### Variables d'environnement
+
+Modèle : `.env.example`. Dans k3s, les valeurs viennent de la ConfigMap `k8s/config.yaml`, et les
+mots de passe du Secret `postgres`.
+
+| Variable | Défaut | Utilisée par | Rôle |
+|---|---|---|---|
+| `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER` | `localhost`, `5432`, `urban_mobility`, `urban_mobility` | collecte, API | connexion PostgreSQL |
+| `POSTGRES_PASSWORD` | aucun (obligatoire) | collecte, API | mot de passe (Secret) |
+| `POSTGRES_CONNECT_TIMEOUT` | `10` (3 pour l'API dans k3s) | collecte, API | délai de connexion en secondes |
+| `CASSANDRA_HOSTS`, `CASSANDRA_PORT` | `localhost`, `9042` | collecte, API | nœuds Cassandra (séparés par des virgules) |
+| `CASSANDRA_KEYSPACE`, `CASSANDRA_LOCAL_DC` | `urban_mobility`, `datacenter1` | collecte, API | keyspace, datacenter local |
+| `CASSANDRA_USERNAME`, `CASSANDRA_PASSWORD` | vides | collecte, API | si l'authentification Cassandra est activée |
+| `CASSANDRA_CONSISTENCY` | `QUORUM` | collecte, API | niveau de cohérence (ONE, QUORUM, ALL) |
+| `CASSANDRA_REPLICATION_FACTOR`, `CASSANDRA_TTL_DAYS` | `3`, `7` | collecte | RF du keyspace, durée de l'historique |
+| `WEATHER_LATITUDE`, `WEATHER_LONGITUDE` | Paris | collecte | position de la météo |
+| `LOG_LEVEL` | `INFO` | collecte | niveau des journaux |
+| `API_URL`, `API_TIMEOUT` | `http://localhost:8000`, `10` | dashboard | adresse de l'API, délai en secondes |
 
 ## 12. Structure du dépôt
 
@@ -285,7 +361,7 @@ database/        schémas PostgreSQL et Cassandra, script des tests de cohérenc
 k8s/             manifests Kubernetes (kustomize) ; monitoring/ = Prometheus, Grafana, alertes
 jenkins/         image et configuration en code de Jenkins
 tests/           255 tests pytest
-docs/            tests Cassandra, tests de supervision
+docs/            tests Cassandra, tests de supervision, preuves d'exécution (preuves/)
 starter/         clients d'API fournis par le starter kit
 Jenkinsfile, sonar-project.properties, .coveragerc, requirements.txt
 ```
@@ -312,3 +388,5 @@ Jenkinsfile, sonar-project.properties, .coveragerc, requirements.txt
   globale est de toute façon à 100 %).
 - Les alertes sont visibles dans Grafana et Prometheus, sans envoi de notifications (pas
   d'Alertmanager).
+- Pas de métriques internes à Cassandra (JMX) : un nœud injoignable se voit par les réplicas prêts
+  du StatefulSet, la métrique `urban_mobility_cassandra_up` de l'API et la mémoire de chaque pod.

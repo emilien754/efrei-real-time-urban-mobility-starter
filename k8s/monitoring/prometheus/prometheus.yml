@@ -29,3 +29,27 @@ scrape_configs:
     metrics_path: /prometheus/
     static_configs:
       - targets: [192.168.1.35:8090]
+
+  # CPU et mémoire réellement utilisés par chaque conteneur (cAdvisor, intégré au kubelet).
+  # Authentification par le jeton du compte prometheus (droit nodes/metrics seulement).
+  # Le kubelet de k3s a un certificat auto-signé : sa vérification est désactivée, sur ce
+  # réseau local uniquement. On ne garde que les conteneurs du namespace et 4 métriques.
+  - job_name: cadvisor
+    scheme: https
+    metrics_path: /metrics/cadvisor
+    authorization:
+      credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    tls_config:
+      insecure_skip_verify: true
+    static_configs:
+      - targets: [192.168.1.35:10250]
+    metric_relabel_configs:
+      - source_labels: [namespace]
+        regex: urban-mobility
+        action: keep
+      - source_labels: [__name__]
+        regex: container_(cpu_usage_seconds_total|memory_working_set_bytes|cpu_cfs_throttled_periods_total|oom_events_total)
+        action: keep
+      - source_labels: [container]
+        regex: "|POD"
+        action: drop          # cumuls par pod (sans conteneur) et conteneur « pause » : doublons
